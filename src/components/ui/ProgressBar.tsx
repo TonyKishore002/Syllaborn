@@ -26,10 +26,10 @@ export const ProgressBar: React.FC<ProgressBarProps> = ({
   const percentage = Math.min(100, Math.max(0, (value / (max || 1)) * 100));
 
   const variants = {
-    xp: 'bg-gradient-to-r from-indigo-500/90 to-sky-400/85 shadow-[0_0_8px_rgba(91,95,199,0.25)]',
-    boss_hp: 'bg-gradient-to-r from-rose-500/90 to-rose-400/80 shadow-[0_0_8px_rgba(224,67,96,0.25)]',
-    cyan: 'bg-gradient-to-r from-sky-500/90 to-sky-400/80 shadow-[0_0_8px_rgba(56,162,216,0.25)]',
-    emerald: 'bg-gradient-to-r from-emerald-500/90 to-teal-500/80 shadow-[0_0_8px_rgba(20,160,122,0.25)]',
+    xp: 'bg-gradient-to-r from-[#B45309] via-[#D97706] to-[#F59E0B] shadow-[0_0_12px_rgba(217,119,6,0.35)]',
+    boss_hp: 'bg-gradient-to-r from-[#DC2626] to-[#EA580C] shadow-[0_0_12px_rgba(220,38,38,0.35)]',
+    cyan: 'bg-gradient-to-r from-[#D97706] to-[#FBBF24] shadow-[0_0_12px_rgba(217,119,6,0.3)]',
+    emerald: 'bg-gradient-to-r from-[#D97706] to-[#F5EBE0] shadow-[0_0_12px_rgba(245,235,224,0.3)]',
   };
 
   const sizes = {
@@ -42,14 +42,14 @@ export const ProgressBar: React.FC<ProgressBarProps> = ({
     <div className={cn('w-full select-none', className)}>
       {(label || valueDisplay) && (
         <div className="flex items-center justify-between text-xs mb-1.5 font-medium font-mono">
-          {label && <div className="text-slate-200 flex items-center gap-1.5 font-semibold">{label}</div>}
-          {valueDisplay && <div className="text-sky-300 font-mono font-bold">{valueDisplay}</div>}
+          {label && <div className="text-[#F5EBE0] flex items-center gap-1.5 font-semibold">{label}</div>}
+          {valueDisplay && <div className="text-[#D97706] font-mono font-bold">{valueDisplay}</div>}
         </div>
       )}
 
       <div
         className={cn(
-          'w-full bg-[#060810] shadow-neu-inset rounded-full overflow-hidden p-0.5 border border-white/[0.04]',
+          'w-full fx-inner-shadow rounded-full overflow-hidden p-0.5 border border-[#F5EBE0]/10',
           sizes[size]
         )}
       >
@@ -58,7 +58,7 @@ export const ProgressBar: React.FC<ProgressBarProps> = ({
           animate={{ width: `${percentage}%` }}
           transition={{ duration: 0.6, ease: 'easeOut' }}
           className={cn(
-            'h-full rounded-full relative transition-all duration-200',
+            'h-full rounded-full relative transition-all duration-200 fx-bevel-emboss',
             variants[variant]
           )}
         >

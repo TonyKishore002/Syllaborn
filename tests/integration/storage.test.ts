@@ -176,7 +176,7 @@ describe('Storage Service Integration: Cascading Deletions and Idempotent XP', (
     expect(firstQuestAch?.unlockedAt).toBeNull();
 
     // Complete topic quest
-    storage.completeQuestWithGame('t-1', 'topic', { gameMode: 'quiz-battle', score: 100 });
+    storage.completeQuestWithGame('t-1', 'topic', { gameMode: 'car-game', score: 100 });
 
     const afterTopicData = storage.load();
     const unlockedFirstQuest = afterTopicData.achievements.find((a) => a.id === 'first_quest');

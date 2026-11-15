@@ -126,12 +126,14 @@ describe('Validation Schemas: Local Storage Document & Courses', () => {
     expect(result.success).toBe(false);
   });
 
-  it('validates boss-slayer in gameModeEnum and questGameConfigSchema', () => {
-    expect(gameModeEnum.safeParse('boss-slayer').success).toBe(true);
+  it('validates car-game in gameModeEnum and normalizes legacy modes', () => {
+    expect(gameModeEnum.safeParse('car-game').success).toBe(true);
+    expect(gameModeEnum.parse('boss-slayer')).toBe('car-game');
+    expect(gameModeEnum.parse('do-or-die')).toBe('car-game');
 
-    const validBossConfig = {
+    const validConfig = {
       topic: 'Algorithms Midterm Boss',
-      gameMode: 'boss-slayer',
+      gameMode: 'car-game',
       difficulty: 'hard',
       questions: [
         {
@@ -144,7 +146,7 @@ describe('Validation Schemas: Local Storage Document & Courses', () => {
       ],
     };
 
-    const result = questGameConfigSchema.safeParse(validBossConfig);
+    const result = questGameConfigSchema.safeParse(validConfig);
     expect(result.success).toBe(true);
   });
 });

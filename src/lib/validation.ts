@@ -21,7 +21,17 @@ export const difficultyCategoryEnum = z.enum([
 
 export const milestoneStatusEnum = z.enum(['pending', 'completed']);
 export const sourceTypeEnum = z.enum(['manual', 'ai_extracted']);
-export const gameModeEnum = z.enum(['do-or-die', 'quiz-battle', 'puzzle-quest', 'boss-slayer']);
+export const gameModeEnum = z.preprocess((val) => {
+  if (
+    val === 'do-or-die' ||
+    val === 'quiz-battle' ||
+    val === 'puzzle-quest' ||
+    val === 'boss-slayer'
+  ) {
+    return 'car-game';
+  }
+  return val || 'car-game';
+}, z.enum(['car-game']));
 
 export const processingStatusEnum = z.enum([
   'uploaded',

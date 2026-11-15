@@ -166,7 +166,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
       onClose={isOnboarding ? () => {} : onClose}
       title={
         <div className="flex items-center gap-2">
-          <Sparkles className="w-5 h-5 text-indigo-400" />
+          <Sparkles className="w-5 h-5 text-[#D97706]" />
           <span>{isOnboarding ? 'Create Your Semester Hero' : 'Hero Profile & Settings'}</span>
         </div>
       }
@@ -179,14 +179,14 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
     >
       {/* Navigation Tabs (when not onboarding) */}
       {!isOnboarding && (
-        <div className="p-1 rounded-2xl bg-[#070b14] border border-white/[0.03] shadow-neu-inset-sm flex gap-1 mb-4">
+        <div className="p-1 rounded-2xl bg-[#17100D] border border-[#F5EBE0]/08 shadow-neu-inset-sm flex gap-1 mb-4">
           <button
             type="button"
             onClick={() => setActiveTab('profile')}
             className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all ${
               activeTab === 'profile'
-                ? 'bg-[#0E1322] text-white border border-white/[0.05] shadow-neu-raised-sm'
-                : 'text-slate-400 hover:text-white'
+                ? 'bg-[#2F231D] text-white border border-[#F5EBE0]/10 shadow-neu-raised-sm'
+                : 'text-[#BCAAA4] hover:text-white'
             }`}
           >
             <User className="w-3.5 h-3.5" />
@@ -197,8 +197,8 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
             onClick={() => setActiveTab('settings')}
             className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all ${
               activeTab === 'settings'
-                ? 'bg-[#0E1322] text-white border border-white/[0.05] shadow-neu-raised-sm'
-                : 'text-slate-400 hover:text-white'
+                ? 'bg-[#2F231D] text-white border border-[#F5EBE0]/10 shadow-neu-raised-sm'
+                : 'text-[#BCAAA4] hover:text-white'
             }`}
           >
             <SettingsIcon className="w-3.5 h-3.5" />
@@ -209,26 +209,26 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
 
       {activeTab === 'profile' ? (
         <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="p-3.5 rounded-2xl bg-[#070b14] border border-white/[0.03] shadow-neu-inset-sm text-[11px] text-sky-300 flex items-start gap-2 font-medium">
-            <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5 text-sky-400" />
+          <div className="p-3.5 rounded-2xl bg-[#17100D] border border-[#F5EBE0]/08 shadow-neu-inset-sm text-[11px] text-[#D97706] flex items-start gap-2 font-medium">
+            <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5 text-[#D97706]" />
             <span>
               All your progress is saved safely in your local browser storage. No account or remote tracking required.
             </span>
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-slate-300 mb-1">
-              Student / Display Name <span className="text-indigo-400 font-bold">*</span>
+            <label className="block text-xs font-medium text-[#D7C8B8] mb-1">
+              Student / Display Name <span className="text-[#D97706] font-bold">*</span>
             </label>
             <div className="relative">
-              <User className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+              <User className="w-4 h-4 text-[#BCAAA4] absolute left-3 top-2.5" />
               <input
                 type="text"
                 required
                 value={displayName}
                 onChange={(e) => setDisplayName(e.target.value)}
                 placeholder="e.g. Alex"
-                className="w-full bg-[#070b14] border border-white/[0.03] shadow-neu-inset-sm focus:border-indigo-500/50 rounded-2xl pl-9 pr-3 py-2 text-xs text-slate-100 focus:outline-none transition-all"
+                className="w-full bg-[#17100D] border border-[#F5EBE0]/08 shadow-neu-inset-sm focus:border-[#D97706]/60 rounded-2xl pl-9 pr-3 py-2 text-xs text-[#F5EBE0] focus:outline-none transition-all"
               />
             </div>
             {errors.displayName && (
@@ -237,23 +237,23 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-slate-300 mb-1">
+            <label className="block text-xs font-medium text-[#D7C8B8] mb-1">
               Adventurer Nickname (Optional)
             </label>
             <div className="relative">
-              <Sparkles className="w-4 h-4 text-indigo-400 absolute left-3 top-2.5" />
+              <Sparkles className="w-4 h-4 text-[#D97706] absolute left-3 top-2.5" />
               <input
                 type="text"
                 value={characterName}
                 onChange={(e) => setCharacterName(e.target.value)}
                 placeholder="e.g. Arcane Magus"
-                className="w-full bg-[#070b14] border border-white/[0.03] shadow-neu-inset-sm focus:border-indigo-500/50 rounded-2xl pl-9 pr-3 py-2 text-xs text-slate-100 focus:outline-none transition-all"
+                className="w-full bg-[#17100D] border border-[#F5EBE0]/08 shadow-neu-inset-sm focus:border-[#D97706]/60 rounded-2xl pl-9 pr-3 py-2 text-xs text-[#F5EBE0] focus:outline-none transition-all"
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-slate-300 mb-1">
+            <label className="block text-xs font-medium text-[#D7C8B8] mb-1">
               University / School (Optional)
             </label>
             <div className="relative">
@@ -263,22 +263,22 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                 value={universityName}
                 onChange={(e) => setUniversityName(e.target.value)}
                 placeholder="e.g. University of Science"
-                className="w-full bg-[#070b14] border border-white/[0.03] shadow-neu-inset-sm focus:border-indigo-500/50 rounded-2xl pl-9 pr-3 py-2 text-xs text-slate-100 focus:outline-none transition-all"
+                className="w-full bg-[#17100D] border border-[#F5EBE0]/08 shadow-neu-inset-sm focus:border-[#D97706]/60 rounded-2xl pl-9 pr-3 py-2 text-xs text-[#F5EBE0] focus:outline-none transition-all"
               />
             </div>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-medium text-slate-300 mb-1">
-                Semester Start <span className="text-indigo-400 font-bold">*</span>
+              <label className="block text-xs font-medium text-[#D7C8B8] mb-1">
+                Semester Start <span className="text-[#D97706] font-bold">*</span>
               </label>
               <input
                 type="date"
                 required
                 value={semesterStartDate}
                 onChange={(e) => setSemesterStartDate(e.target.value)}
-                className="w-full bg-[#070b14] border border-white/[0.03] shadow-neu-inset-sm focus:border-indigo-500/50 rounded-2xl px-3 py-2 text-xs text-slate-100 focus:outline-none transition-all"
+                className="w-full bg-[#17100D] border border-[#F5EBE0]/08 shadow-neu-inset-sm focus:border-[#D97706]/60 rounded-2xl px-3 py-2 text-xs text-[#F5EBE0] focus:outline-none transition-all"
               />
               {errors.semesterStartDate && (
                 <p className="text-[11px] text-rose-400 font-medium mt-1">{errors.semesterStartDate}</p>
@@ -286,15 +286,15 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-slate-300 mb-1">
-                Semester End <span className="text-indigo-400 font-bold">*</span>
+              <label className="block text-xs font-medium text-[#D7C8B8] mb-1">
+                Semester End <span className="text-[#D97706] font-bold">*</span>
               </label>
               <input
                 type="date"
                 required
                 value={semesterEndDate}
                 onChange={(e) => setSemesterEndDate(e.target.value)}
-                className="w-full bg-[#070b14] border border-white/[0.03] shadow-neu-inset-sm focus:border-indigo-500/50 rounded-2xl px-3 py-2 text-xs text-slate-100 focus:outline-none transition-all"
+                className="w-full bg-[#17100D] border border-[#F5EBE0]/08 shadow-neu-inset-sm focus:border-[#D97706]/60 rounded-2xl px-3 py-2 text-xs text-[#F5EBE0] focus:outline-none transition-all"
               />
               {errors.semesterEndDate && (
                 <p className="text-[11px] text-rose-400 font-medium mt-1">{errors.semesterEndDate}</p>
@@ -318,14 +318,14 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
         /* Settings & Data Management */
         <div className="space-y-5">
           {/* Professor Panic & Humor Controls */}
-          <div className="p-4 rounded-3xl bg-[#0E1322] border border-white/[0.04] shadow-neu-raised space-y-3">
+          <div className="p-4 rounded-3xl bg-[#2F231D] border border-[#F5EBE0]/10 shadow-neu-raised space-y-3">
             <div className="flex items-center justify-between">
               <div>
                 <span className="text-xs font-bold text-white flex items-center gap-1.5">
-                  <Sparkles className="w-3.5 h-3.5 text-sky-400" />
+                  <Sparkles className="w-3.5 h-3.5 text-[#D97706]" />
                   Professor Panic Companion
                 </span>
-                <p className="text-[11px] text-slate-400">
+                <p className="text-[11px] text-[#BCAAA4]">
                   Enable or adjust humor for your academic guide.
                 </p>
               </div>
@@ -334,14 +334,14 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                 onClick={() =>
                   updateSettings({ companionVisibility: !settings.companionVisibility })
                 }
-                className="text-xs px-3.5 py-1.5 rounded-2xl border border-indigo-500/30 bg-[#0E1322] text-indigo-300 hover:text-white font-semibold shadow-neu-raised-sm hover:shadow-neu-raised active:shadow-neu-inset-sm transition-all active:translate-y-0.5"
+                className="text-xs px-3.5 py-1.5 rounded-2xl border border-[#D97706]/40 bg-[#2F231D] text-[#D97706] hover:text-white font-semibold shadow-neu-raised-sm hover:shadow-neu-raised active:shadow-neu-inset-sm transition-all active:translate-y-0.5"
               >
                 {settings.companionVisibility ? 'Hide Companion' : 'Show Companion'}
               </button>
             </div>
 
-            <div className="flex items-center gap-2 pt-2.5 border-t border-white/[0.04]">
-              <span className="text-[11px] text-slate-400 font-medium">Humor Level:</span>
+            <div className="flex items-center gap-2 pt-2.5 border-t border-[#F5EBE0]/10">
+              <span className="text-[11px] text-[#BCAAA4] font-medium">Humor Level:</span>
               {(['chill', 'playful', 'chaotic'] as const).map((mode) => (
                 <button
                   key={mode}
@@ -349,8 +349,8 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                   onClick={() => updateSettings({ humorIntensity: mode })}
                   className={`px-3 py-1 rounded-full text-[11px] capitalize border transition-all ${
                     settings.humorIntensity === mode
-                      ? 'bg-gradient-to-r from-indigo-600 to-indigo-500 text-white font-bold shadow-neu-raised-sm border-indigo-400/40'
-                      : 'bg-[#070b14] border-white/[0.03] shadow-neu-inset-sm text-slate-400 hover:text-white'
+                      ? 'bg-gradient-to-r from-[#D97706] to-[#B45309] text-white font-bold shadow-neu-raised-sm border-[#D97706]/40'
+                      : 'bg-[#17100D] border-[#F5EBE0]/08 shadow-neu-inset-sm text-[#BCAAA4] hover:text-white'
                   }`}
                 >
                   {mode}
@@ -367,14 +367,14 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
               <button
                 type="button"
                 onClick={exportBackupData}
-                className="flex items-center justify-center gap-2 p-3 rounded-2xl bg-[#0E1322] hover:bg-[#12182a] text-sky-300 border border-sky-500/25 shadow-neu-raised-sm hover:shadow-neu-raised active:shadow-neu-inset-sm text-xs font-bold transition-all active:translate-y-0.5"
+                className="flex items-center justify-center gap-2 p-3 rounded-2xl bg-[#2F231D] hover:bg-[#12182a] text-[#D97706] border border-[#D97706]/25 shadow-neu-raised-sm hover:shadow-neu-raised active:shadow-neu-inset-sm text-xs font-bold transition-all active:translate-y-0.5"
               >
                 <Download className="w-4 h-4" />
                 <span>Export JSON Backup</span>
               </button>
 
-              <label className="flex items-center justify-center gap-2 p-3 rounded-2xl bg-[#0E1322] hover:bg-[#12182a] text-slate-200 border border-white/[0.04] shadow-neu-raised-sm hover:shadow-neu-raised active:shadow-neu-inset-sm text-xs font-bold transition-all active:translate-y-0.5 cursor-pointer">
-                <Upload className="w-4 h-4 text-sky-400" />
+              <label className="flex items-center justify-center gap-2 p-3 rounded-2xl bg-[#2F231D] hover:bg-[#12182a] text-[#F5EBE0] border border-[#F5EBE0]/10 shadow-neu-raised-sm hover:shadow-neu-raised active:shadow-neu-inset-sm text-xs font-bold transition-all active:translate-y-0.5 cursor-pointer">
+                <Upload className="w-4 h-4 text-[#D97706]" />
                 <span>Import Backup</span>
                 <input
                   type="file"
@@ -397,9 +397,9 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
               </p>
             )}
             {importPreview && (
-              <div className="p-3.5 rounded-2xl bg-[#070b14] border border-white/[0.03] shadow-neu-inset-sm space-y-2">
-                <p className="text-xs text-sky-400 font-bold">Valid Backup Found:</p>
-                <p className="text-[11px] text-slate-300">
+              <div className="p-3.5 rounded-2xl bg-[#17100D] border border-[#F5EBE0]/08 shadow-neu-inset-sm space-y-2">
+                <p className="text-xs text-[#D97706] font-bold">Valid Backup Found:</p>
+                <p className="text-[11px] text-[#D7C8B8]">
                   {importPreview.coursesCount} Courses • {importPreview.milestonesCount} Quests
                 </p>
                 <Button size="sm" variant="primary" onClick={handleConfirmImport}>
@@ -414,13 +414,13 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                 <button
                   type="button"
                   onClick={() => setIsResetConfirmOpen(true)}
-                  className="w-full flex items-center justify-center gap-2 py-2.5 text-xs text-rose-300 bg-[#0E1322] hover:bg-[#151c30] rounded-2xl border border-rose-800/40 shadow-neu-raised-sm hover:shadow-neu-raised active:shadow-neu-inset-sm font-semibold transition-all active:translate-y-0.5"
+                  className="w-full flex items-center justify-center gap-2 py-2.5 text-xs text-rose-300 bg-[#2F231D] hover:bg-[#151c30] rounded-2xl border border-rose-800/40 shadow-neu-raised-sm hover:shadow-neu-raised active:shadow-neu-inset-sm font-semibold transition-all active:translate-y-0.5"
                 >
                   <Trash2 className="w-3.5 h-3.5 text-rose-400" />
                   <span>Reset All Progress</span>
                 </button>
               ) : (
-                <div className="p-4 rounded-3xl bg-[#0E1322] border border-rose-800/50 shadow-neu-raised text-center space-y-2.5">
+                <div className="p-4 rounded-3xl bg-[#2F231D] border border-rose-800/50 shadow-neu-raised text-center space-y-2.5">
                   <p className="text-xs text-rose-300 font-medium">
                     Are you sure? This erases all local courses, quests, and XP.
                   </p>

@@ -8,31 +8,20 @@ import {
 import { QuestGameConfig } from '../../src/types';
 
 describe('Game Generator Engine: Intelligent Game Mode Selection', () => {
-  it('selects puzzle-quest for algorithmic, step-based, or sorting topics', () => {
-    expect(selectIntelligentGameMode('Bubble Sort and Quick Sort Algorithms')).toBe('puzzle-quest');
-    expect(selectIntelligentGameMode('Binary Search Tree Traversal Steps')).toBe('puzzle-quest');
-    expect(selectIntelligentGameMode('Database Normalization Pipeline')).toBe('puzzle-quest');
-    expect(selectIntelligentGameMode('Cell Division Mitosis Phases')).toBe('puzzle-quest');
-  });
-
-  it('selects do-or-die for rapid factual, vocabulary, definition, or syntax topics', () => {
-    expect(selectIntelligentGameMode('Vocabulary and Terminology Drill')).toBe('do-or-die');
-    expect(selectIntelligentGameMode('Python Syntax & Quick Operators')).toBe('do-or-die');
-    expect(selectIntelligentGameMode('Key Historical Dates & Formulas')).toBe('do-or-die');
-    expect(selectIntelligentGameMode('Anatomy Terminology & Naming Conventions')).toBe('do-or-die');
-  });
-
-  it('defaults to quiz-battle for conceptual, analytical, or comprehensive topics', () => {
-    expect(selectIntelligentGameMode('Object-Oriented Programming Principles')).toBe('quiz-battle');
-    expect(selectIntelligentGameMode('Introduction to Microeconomics')).toBe('quiz-battle');
-    expect(selectIntelligentGameMode('Organic Chemistry Reaction Mechanisms')).toBe('quiz-battle');
+  it('selects car-game for curriculum topics', () => {
+    expect(selectIntelligentGameMode('Bubble Sort and Quick Sort Algorithms')).toBe('car-game');
+    expect(selectIntelligentGameMode('Binary Search Tree Traversal Steps')).toBe('car-game');
+    expect(selectIntelligentGameMode('Database Normalization Pipeline')).toBe('car-game');
+    expect(selectIntelligentGameMode('Cell Division Mitosis Phases')).toBe('car-game');
+    expect(selectIntelligentGameMode('Vocabulary and Terminology Drill')).toBe('car-game');
+    expect(selectIntelligentGameMode('Python Syntax & Quick Operators')).toBe('car-game');
   });
 });
 
 describe('Game Generator Engine: Game Config Validation', () => {
   it('validates correct game configuration', () => {
     const validConfig: QuestGameConfig = {
-      gameMode: 'quiz-battle',
+      gameMode: 'car-game',
       questions: [
         {
           id: 'q1',
@@ -51,7 +40,7 @@ describe('Game Generator Engine: Game Config Validation', () => {
 
   it('rejects game config with empty questions array', () => {
     const emptyConfig: QuestGameConfig = {
-      gameMode: 'do-or-die',
+      gameMode: 'car-game',
       questions: [],
       topicTitle: 'Empty Topic',
     };
@@ -61,7 +50,7 @@ describe('Game Generator Engine: Game Config Validation', () => {
 
   it('rejects game config with invalid correctAnswerIndex', () => {
     const invalidIndexConfig: QuestGameConfig = {
-      gameMode: 'do-or-die',
+      gameMode: 'car-game',
       questions: [
         {
           id: 'q1',
@@ -79,7 +68,7 @@ describe('Game Generator Engine: Game Config Validation', () => {
 
   it('rejects game config with fewer than 2 options', () => {
     const singleOptionConfig: QuestGameConfig = {
-      gameMode: 'quiz-battle',
+      gameMode: 'car-game',
       questions: [
         {
           id: 'q1',
@@ -97,11 +86,11 @@ describe('Game Generator Engine: Game Config Validation', () => {
 });
 
 describe('Game Generator Engine: Fallback Configuration', () => {
-  it('generates fully populated fallback game config for Do-or-Die', () => {
-    const config = generateFallbackGameConfig('Graph Traversals', 'CS-201', 'do-or-die');
-    expect(config.gameMode).toBe('do-or-die');
+  it('generates fully populated fallback game config with 7 questions for extended duration', () => {
+    const config = generateFallbackGameConfig('Graph Traversals', 'CS-201', 'car-game');
+    expect(config.gameMode).toBe('car-game');
     expect(config.topicTitle).toBe('Graph Traversals');
-    expect(config.questions.length).toBeGreaterThanOrEqual(3);
+    expect(config.questions.length).toBe(7);
 
     config.questions.forEach((q) => {
       expect(q.options.length).toBeGreaterThanOrEqual(3);
@@ -111,21 +100,9 @@ describe('Game Generator Engine: Fallback Configuration', () => {
     });
   });
 
-  it('generates fully populated fallback config for Puzzle Quest with concept pairs and step ordering', () => {
-    const config = generateFallbackGameConfig('Sorting Algorithms', 'CS-201', 'puzzle-quest');
-    expect(config.gameMode).toBe('puzzle-quest');
-    expect(config.puzzleData).toBeDefined();
-    expect(config.puzzleData?.type).toBeDefined();
-
-    if (config.puzzleData?.type === 'concept-matching') {
-      expect(config.puzzleData.pairs.length).toBeGreaterThanOrEqual(3);
-      config.puzzleData.pairs.forEach((p) => {
-        expect(p.term.length).toBeGreaterThan(0);
-        expect(p.definition.length).toBeGreaterThan(0);
-      });
-    } else {
-      expect(config.puzzleData?.orderedSteps.length).toBeGreaterThanOrEqual(3);
-      expect(config.puzzleData?.scrambledSteps.length).toBe(config.puzzleData?.orderedSteps.length);
-    }
+  it('generates fully populated fallback config for boss milestone in car-game', () => {
+    const config = generateFallbackGameConfig('Final Exam Boss', 'CS-201');
+    expect(config.gameMode).toBe('car-game');
+    expect(config.questions.length).toBeGreaterThanOrEqual(3);
   });
 });

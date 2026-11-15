@@ -59,22 +59,22 @@ export const Modal: React.FC<ModalProps> = ({
             exit={{ opacity: 0, scale: 0.95, y: 15 }}
             transition={{ duration: 0.2, ease: 'easeOut' }}
             className={cn(
-              'relative w-full rounded-3xl bg-[#0F1424] border border-white/[0.04] shadow-neu-raised-lg p-6 text-slate-100 z-10 my-8 overflow-hidden backdrop-blur-xl',
+              'relative w-full rounded-3xl fx-glass fx-glass-sheen fx-drop-shadow-lg fx-texture-overlay border border-[#F5EBE0]/20 p-6 text-[#F5EBE0] z-10 my-8 overflow-hidden',
               maxWidths[maxWidth]
             )}
           >
             {/* Ambient decorative glow at top of modal */}
-            <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-indigo-500 via-sky-400 to-emerald-400" />
+            <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-[#D97706] via-[#B45309] to-[#F59E0B]" />
 
             <div className="flex items-start justify-between gap-4 mb-4">
               <div>
-                {title && <h2 className="text-xl font-bold font-fantasy text-slate-100">{title}</h2>}
-                {description && <p className="text-xs text-slate-400 mt-1">{description}</p>}
+                {title && <h2 className="text-xl font-bold font-fantasy text-[#F5EBE0]">{title}</h2>}
+                {description && <p className="text-xs text-[#D7C8B8] mt-1">{description}</p>}
               </div>
               <button
                 type="button"
                 onClick={onClose}
-                className="text-slate-400 hover:text-white p-1.5 rounded-full hover:bg-[#161D32] hover:shadow-neu-raised-sm active:shadow-neu-inset-sm transition-all focus:outline-none"
+                className="text-[#D7C8B8] hover:text-[#F5EBE0] p-2 rounded-xl bg-[#17100D] fx-bevel-emboss hover:fx-outer-glow transition-all focus:outline-none"
                 aria-label="Close modal"
               >
                 <X className="w-5 h-5" />

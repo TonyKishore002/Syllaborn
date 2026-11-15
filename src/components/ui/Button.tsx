@@ -11,25 +11,25 @@ export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElemen
 export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
   ({ className, variant = 'primary', size = 'md', isLoading = false, children, disabled, ...props }, ref) => {
     const baseStyles =
-      'inline-flex items-center justify-center font-semibold tracking-wide transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 disabled:opacity-50 disabled:pointer-events-none select-none rounded-2xl active:translate-y-0.5 active:shadow-neu-inset';
+      'inline-flex items-center justify-center font-semibold tracking-wide transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D97706] disabled:opacity-50 disabled:pointer-events-none select-none rounded-2xl active:translate-y-0.5 active:fx-inner-shadow-subtle';
 
     const variants = {
       primary:
-        'bg-gradient-to-r from-[#5357c8] to-[#474bc0] hover:from-[#5b5fe0] hover:to-[#4e53cd] text-white border border-indigo-400/25 shadow-neu-raised hover:shadow-neo-purple active:shadow-neu-inset',
+        'fx-satin-amber fx-bevel-emboss-btn fx-outer-glow hover:brightness-110 text-[#F5EBE0] font-bold border border-[#F5EBE0]/25 shadow-neu-raised',
       secondary:
-        'bg-gradient-to-br from-[#131828] to-[#0d121e] hover:from-[#182033] hover:to-[#101626] text-sky-200 border border-sky-500/20 shadow-neu-raised-sm active:shadow-neu-inset-sm',
+        'fx-neumorphism-sm fx-bevel-emboss hover:brightness-110 text-[#F5EBE0] border border-[#F5EBE0]/15 font-semibold',
       cyan:
-        'bg-gradient-to-r from-sky-500/90 to-cyan-500/90 hover:from-sky-400 hover:to-cyan-400 text-slate-950 font-bold border border-sky-300/30 shadow-neu-raised active:shadow-neu-inset',
+        'fx-satin-amber fx-bevel-emboss-btn fx-outer-glow hover:brightness-110 text-[#1F1612] font-black border border-[#FDE68A]/40 shadow-neu-raised',
       pink:
-        'bg-gradient-to-r from-[#6e4cb8] to-[#5547b0] hover:from-[#7b55ce] hover:to-[#6152c6] text-white border border-violet-400/25 shadow-neu-raised active:shadow-neu-inset',
+        'bg-gradient-to-r from-[#B45309] to-[#92400E] fx-bevel-emboss-btn hover:brightness-110 text-[#F5EBE0] border border-[#F5EBE0]/20 shadow-neu-raised',
       emerald:
-        'bg-gradient-to-r from-[#149573] to-[#118063] hover:from-[#16a781] hover:to-[#138e6e] text-white border border-emerald-400/25 shadow-neu-raised active:shadow-neu-inset',
+        'fx-satin-amber fx-bevel-emboss-btn fx-outer-glow hover:brightness-110 text-[#F5EBE0] border border-[#FDE68A]/30 shadow-neu-raised',
       danger:
-        'bg-gradient-to-r from-[#c93b54] to-[#b33248] hover:from-[#dc435e] hover:to-[#c43951] text-white border border-rose-400/25 shadow-neu-raised active:shadow-neu-inset',
+        'bg-gradient-to-r from-[#DC2626] to-[#991B1B] fx-bevel-emboss-btn hover:brightness-110 text-[#F5EBE0] border border-rose-400/25 shadow-neu-raised',
       ghost:
-        'text-slate-300 hover:text-white hover:bg-[#101524] hover:shadow-neu-raised-sm active:shadow-neu-inset-sm border border-transparent',
+        'text-[#D7C8B8] hover:text-[#F5EBE0] hover:bg-[#2F231D] hover:fx-neumorphism-sm active:fx-inner-shadow-subtle border border-transparent',
       outline:
-        'bg-[#0a0d16] border border-indigo-500/25 text-indigo-200 hover:bg-indigo-500/10 hover:border-indigo-400/40 shadow-neu-raised-sm active:shadow-neu-inset-sm',
+        'bg-[#17100D] border border-[#D97706]/40 text-[#F5EBE0] hover:bg-[#D97706]/15 hover:border-[#D97706]/60 fx-bevel-emboss hover:fx-glow active:fx-inner-shadow-subtle',
     };
 
 

@@ -538,7 +538,7 @@ class StorageService {
         eventType: 'milestone_completed',
         title: alreadyCompleted ? 'Boss Encounter Replayed!' : 'Boss Vanquished in Arena!',
         description: alreadyCompleted
-          ? `Replayed boss fight "${questTitle}" in ${details?.gameMode || 'Do-or-Die'} (Practice mode - 0 duplicate XP).`
+          ? `Replayed boss fight "${questTitle}" in ${details?.gameMode || 'Boss Slayer'} (Practice mode - 0 duplicate XP).`
           : `Vanquished the examination boss "${questTitle}" (+${xpChange} XP)!`,
         createdAt: now,
       };

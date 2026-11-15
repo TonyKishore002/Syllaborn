@@ -1,29 +1,18 @@
 import React, { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-  Sparkles,
-  Swords,
-  BookOpen,
-  Calendar,
-  CheckCircle2,
-  Clock,
   FileUp,
+  Gamepad2,
+  Swords,
+  ShieldAlert,
+  Sparkles,
   ArrowRight,
   Play,
-  ShieldAlert,
-  Flame,
-  Check,
-  Gamepad2,
-  RotateCcw,
 } from 'lucide-react';
-import { Button } from '../components/ui/Button';
-import { Badge } from '../components/ui/Badge';
-import { Card } from '../components/ui/Card';
-import { ProgressBar } from '../components/ui/ProgressBar';
 import { SyllabusUploadModal } from '../components/syllabus/SyllabusUploadModal';
 import { PlayQuestModal, PlayableQuestItem } from '../components/game/PlayQuestModal';
 import { useSyllaborn } from '../hooks/useSyllaborn';
-import { Milestone, CourseTopic } from '../types';
+import { CourseTopic } from '../types';
 
 export const DashboardPage: React.FC = () => {
   const navigate = useNavigate();
@@ -33,15 +22,13 @@ export const DashboardPage: React.FC = () => {
     milestones,
     units,
     levelInfo,
-    toggleMilestone,
-    toggleTopic,
   } = useSyllaborn();
 
   const [isUploadModalOpen, setIsUploadModalOpen] = useState(false);
   const [isPlayModalOpen, setIsPlayModalOpen] = useState(false);
   const [selectedQuestForPlay, setSelectedQuestForPlay] = useState<PlayableQuestItem | null>(null);
 
-  // Compile all pending quests (combining milestones and unit topics)
+  // Compile all pending quests
   const pendingMilestones = useMemo(
     () => milestones.filter((m) => m.status === 'pending'),
     [milestones]
@@ -59,83 +46,49 @@ export const DashboardPage: React.FC = () => {
     return list;
   }, [units]);
 
-  // Unified "Today's Quests" list (up to 4 immediate actionable items)
-  const todaysQuests = useMemo(() => {
-    interface UnifiedQuest {
-      id: string;
-      kind: 'milestone' | 'topic';
-      title: string;
-      description: string;
-      courseId: string;
-      courseName: string;
-      courseCode: string;
-      courseColor: string;
-      timeEstimate: string;
-      difficulty: 'Easy' | 'Medium' | 'Hard';
-      xpReward: number;
-      dueDate?: string | null;
-      status: 'pending' | 'completed';
-    }
-
-    const items: UnifiedQuest[] = [];
-
-    // Prioritize upcoming due milestones
-    const sortedMilestones = [...pendingMilestones].sort((a, b) => {
-      if (!a.dueDate) return 1;
-      if (!b.dueDate) return -1;
-      return a.dueDate.localeCompare(b.dueDate);
-    });
-
-    sortedMilestones.slice(0, 3).forEach((m) => {
+  // Next immediate quest for direct action
+  const nextUpQuest = useMemo(() => {
+    if (pendingMilestones.length > 0) {
+      const sorted = [...pendingMilestones].sort((a, b) => {
+        if (!a.dueDate) return 1;
+        if (!b.dueDate) return -1;
+        return a.dueDate.localeCompare(b.dueDate);
+      });
+      const m = sorted[0];
       const course = courses.find((c) => c.id === m.courseId);
-      let diff: 'Easy' | 'Medium' | 'Hard' = 'Easy';
-      if (m.difficultyCategory === 'final_raid' || m.difficultyCategory === 'boss_fight') {
-        diff = 'Hard';
-      } else if (m.difficultyCategory === 'elite_encounter' || (m.weightPercent && m.weightPercent >= 10)) {
-        diff = 'Medium';
-      }
-
-      items.push({
+      return {
         id: m.id,
-        kind: 'milestone',
+        kind: 'milestone' as const,
         title: m.title,
-        description: m.description || 'Study milestone from your course syllabus.',
+        description: m.description || 'Study milestone from syllabus.',
         courseId: m.courseId,
         courseName: course?.courseName || 'Course',
         courseCode: course?.courseCode || 'COURSE',
-        courseColor: course?.color || '#8b5cf6',
-        timeEstimate: m.milestoneType === 'reading' ? '20 mins' : m.milestoneType === 'quiz' ? '30 mins' : '45 mins',
-        difficulty: diff,
         xpReward: m.xpReward || 50,
-        dueDate: m.dueDate,
         status: m.status,
-      });
-    });
+      };
+    }
 
-    // Add unit topics if space remains
-    pendingTopics.forEach(({ topic, courseId }) => {
-      if (items.length >= 4) return;
+    if (pendingTopics.length > 0) {
+      const { topic, courseId } = pendingTopics[0];
       const course = courses.find((c) => c.id === courseId);
-      items.push({
+      return {
         id: topic.id,
-        kind: 'topic',
+        kind: 'topic' as const,
         title: topic.questTitle || topic.title,
-        description: topic.description || `Unit topic quest for ${course?.courseName || 'your course'}.`,
+        description: topic.description || 'Unit topic study mission.',
         courseId,
         courseName: course?.courseName || 'Course',
         courseCode: course?.courseCode || 'COURSE',
-        courseColor: course?.color || '#06b6d4',
-        timeEstimate: '25 mins',
-        difficulty: 'Easy',
         xpReward: topic.xpReward || 25,
         status: topic.status,
-      });
-    });
+      };
+    }
 
-    return items;
+    return null;
   }, [pendingMilestones, pendingTopics, courses]);
 
-  // Next Boss identification
+  // Next boss encounter
   const nextBoss = useMemo(() => {
     const bossMilestones = milestones.filter(
       (m) =>
@@ -147,7 +100,6 @@ export const DashboardPage: React.FC = () => {
 
     if (bossMilestones.length === 0) return null;
 
-    // Sort by earliest date first
     bossMilestones.sort((a, b) => {
       if (!a.dueDate) return 1;
       if (!b.dueDate) return -1;
@@ -156,28 +108,10 @@ export const DashboardPage: React.FC = () => {
 
     const boss = bossMilestones[0];
     const course = courses.find((c) => c.id === boss.courseId);
-
-    // Calculate max HP from syllabus weight or default
-    const maxHp = boss.weightPercent ? Math.round(boss.weightPercent * 10) : 200;
-
-    // Preparation progress based on completed items for this course
-    const courseMilestones = milestones.filter((m) => m.courseId === boss.courseId);
-    const completedCourseMilestones = courseMilestones.filter((m) => m.status === 'completed');
-    const prepRatio =
-      courseMilestones.length > 0 ? completedCourseMilestones.length / courseMilestones.length : 0;
-    const currentHp = Math.max(0, Math.round(maxHp * (1 - prepRatio)));
-
-    return {
-      boss,
-      course,
-      maxHp,
-      currentHp,
-      prepPercent: Math.round(prepRatio * 100),
-      isFinal: boss.difficultyCategory === 'final_raid',
-    };
+    return { boss, course };
   }, [milestones, courses]);
 
-  // Launch interactive mini-game for quest
+  // Play quest handler
   const handlePlayQuest = (quest: {
     id: string;
     kind: 'milestone' | 'topic';
@@ -218,452 +152,183 @@ export const DashboardPage: React.FC = () => {
     setIsPlayModalOpen(true);
   };
 
-  // Continue Adventure primary action
-  const handleContinueAdventure = () => {
+  const handlePrimaryDeploy = () => {
     if (courses.length === 0) {
       setIsUploadModalOpen(true);
       return;
     }
-    if (todaysQuests.length > 0) {
-      navigate('/quests');
+    if (nextUpQuest) {
+      handlePlayQuest(nextUpQuest);
       return;
     }
-    if (nextBoss) {
-      navigate('/bosses');
-      return;
-    }
-    navigate('/courses');
+    navigate('/quests');
   };
 
-  // -------------------------------------------------------------
-  // NEW USER ONBOARDING STATE (0 Courses)
-  // -------------------------------------------------------------
-  if (courses.length === 0) {
-    return (
-      <div className="space-y-8 max-w-4xl mx-auto py-4">
-        {/* Casual Adventure Welcome Hero */}
-        <div className="relative rounded-3xl p-8 sm:p-12 bg-[#0E1322] border border-white/[0.04] shadow-neu-raised-lg text-center overflow-hidden backdrop-blur-md">
-          <div className="relative z-10 max-w-2xl mx-auto space-y-4">
-            <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#070b14] text-indigo-300 border border-indigo-500/30 shadow-neu-inset-sm text-xs font-black font-mono tracking-wider">
-              <Sparkles className="w-3.5 h-3.5 text-indigo-400" />
-              <span>THE CASUAL SEMESTER ADVENTURE</span>
-            </div>
+  return (
+    <div className="relative w-full min-h-screen flex flex-col justify-between p-4 sm:p-8 lg:p-12 pt-2 sm:pt-3 lg:pt-3 pb-20 sm:pb-24 select-none overflow-hidden bg-[#070405] m-0 border-0">
+      {/* =================================================================
+          VALORANT FIRST STRIKE / OMEN VICTORY HERO STAGE
+          Recreated with high-res character cutout & typographic watermark
+          ================================================================= */}
+      {/* Ambient background depth gradients */}
+      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_#12080C_0%,_#070405_80%)] pointer-events-none z-0" />
 
-            <h1 className="text-3xl sm:text-4xl font-fantasy font-black tracking-wide text-white">
-              Welcome to Syllaborn,{' '}
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 to-sky-400">
-                {profile?.displayName || 'Hero'}
+      {/* Giant "VICTORY" typographic watermark behind the character */}
+      <div className="absolute inset-0 flex items-center justify-center pointer-events-none select-none z-0 overflow-hidden">
+        <span className="text-[15vw] font-black text-white/[0.08] tracking-widest font-gaming select-none leading-none drop-shadow-[0_0_60px_rgba(255,255,255,0.03)] scale-y-110">
+          VICTORY
+        </span>
+      </div>
+
+      {/* Atmospheric Red Underglow & Embers rising from bottom */}
+      <div className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-[#FF4655]/25 via-[#FF4655]/08 to-transparent pointer-events-none z-1" />
+
+      {/* Omen Character Cutout (High Resolution) */}
+      <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-2 overflow-hidden">
+        <img
+          src="/assets/omen-character.png"
+          alt="Omen Hero"
+          className="h-[75%] sm:h-[82%] max-h-[720px] w-auto object-contain object-bottom drop-shadow-[0_20px_50px_rgba(0,0,0,0.95)]"
+        />
+      </div>
+
+      {/* Vignette overlay on sides */}
+      <div className="absolute inset-0 bg-gradient-to-r from-[#070405]/80 via-transparent to-[#070405]/80 pointer-events-none z-3" />
+
+      {/* Top Header Block: Decal Texts at the very top, with Brand and Upload Button below */}
+      <div className="relative z-20 w-full">
+        {/* Top Repeating Decal Ribbon - Full-width symmetrical alignment matching bottom banner */}
+        <div className="w-full flex items-center justify-between text-[9px] sm:text-[11px] font-tech text-[#F5EBE0]/80 tracking-[0.25em] uppercase pt-1 pb-1 pointer-events-none select-none">
+          <span className="hidden sm:inline">THAT NEW FIRE</span>
+          <span>THAT NEW FIRE</span>
+          <span className="text-[#FF4655] font-black inline-flex items-center gap-1.5 leading-none">
+            <span className="text-[7px] sm:text-[9px] text-[#FF4655]">▲</span>
+            <span>SYLLABORN FIRST STRIKE</span>
+            <span className="text-[7px] sm:text-[9px] text-[#FF4655]">▲</span>
+          </span>
+          <span>THAT NEW FIRE</span>
+          <span className="hidden sm:inline">THAT NEW FIRE</span>
+        </div>
+
+        {/* Top Controls: Brand on Left & Upload Button on Right - shifted down for clear visual breathing room */}
+        <div className="w-full flex items-center justify-between gap-4 pt-4 sm:pt-6 lg:pt-7">
+          {/* Top-Left: Logo, Syllaborn text, Level text */}
+          <div className="flex items-center gap-2.5 sm:gap-3.5 shrink-0">
+            <img
+              src="/syllaborn-logo.png"
+              alt="Syllaborn Logo"
+              className="w-10 h-10 sm:w-12 sm:h-12 lg:w-14 lg:h-14 object-contain drop-shadow-[0_0_16px_rgba(255,70,85,0.85)] transition-transform hover:scale-105"
+            />
+            <div>
+              <span className="font-gaming font-extrabold text-sm sm:text-base tracking-wider text-[#F5EBE0] block leading-none">
+                SYLLABORN
               </span>
-              !
-            </h1>
+              <span className="text-[10px] sm:text-xs font-tech text-[#A89A8E] tracking-wider block mt-1">
+                LVL {levelInfo.level}
+              </span>
+            </div>
+          </div>
 
-            <p className="text-sm sm:text-base text-slate-300 font-medium leading-relaxed">
-              Organize your entire semester by playing a fun, easy-to-understand game.
-              Defeat academic monsters, complete bite-sized study quests, and level up without stress.
-            </p>
+          {/* Top-Right: Upload Syllabus PDF Button */}
+          <button
+            type="button"
+            onClick={() => setIsUploadModalOpen(true)}
+            className="px-3.5 sm:px-5 py-2 sm:py-2.5 rounded-xl bg-black/60 hover:bg-[#FF4655]/20 text-[#F5EBE0] hover:text-[#FF4655] font-tech font-bold uppercase tracking-wider text-[11px] sm:text-xs backdrop-blur-md transition-all flex items-center gap-2 cursor-pointer shadow-[0_4px_16px_rgba(0,0,0,0.6)] shrink-0"
+          >
+            <FileUp className="w-4 h-4 text-[#FF4655]" />
+            <span>UPLOAD SYLLABUS PDF</span>
+          </button>
+        </div>
+      </div>
 
-            {/* One Large Obvious Button */}
-            <div className="pt-4">
+      {/* Center Overlays: Left (Syllaborn First Strike) & Right (Versus) */}
+      <div className="relative z-10 my-auto flex items-center justify-between w-full pointer-events-none">
+        {/* Left Tactical Header */}
+        <div className="text-left space-y-1 pointer-events-auto">
+          <div className="flex items-center gap-2">
+            <span className="w-2 h-2 rounded-full bg-[#FF4655] animate-ping" />
+            <span className="text-[10px] sm:text-xs font-tech font-bold text-[#FF4655] tracking-widest uppercase">
+              ACADEMIC RAID
+            </span>
+          </div>
+          <div className="font-gaming font-black text-2xl sm:text-4xl lg:text-5xl text-white tracking-wider leading-none">
+            SYLLABORN
+          </div>
+          <div className="font-gaming font-extrabold text-base sm:text-xl lg:text-2xl text-[#FF4655] tracking-widest leading-none drop-shadow-[0_0_12px_rgba(255,70,85,0.8)]">
+            FIRST STRIKE
+          </div>
+          <div className="text-[10px] sm:text-xs font-tech text-[#D7C8B8] pt-1 tracking-wider">
+            LVL {levelInfo.level} • {levelInfo.totalXp} XP
+          </div>
+        </div>
+
+        {/* Right Tactical Matchup Header */}
+        <div className="text-right space-y-1 pointer-events-auto">
+          <span className="text-[10px] sm:text-xs font-tech font-bold text-[#D7C8B8] tracking-widest uppercase block">
+            VERSUS
+          </span>
+          <div className="font-gaming font-black text-xl sm:text-3xl lg:text-4xl text-white tracking-wider leading-none max-w-[200px] sm:max-w-[340px] truncate">
+            {nextBoss ? nextBoss.boss.title.toUpperCase() : 'THE SEMESTER'}
+          </div>
+          <div className="text-[10px] sm:text-xs font-tech text-[#FF4655] font-bold tracking-widest uppercase">
+            {nextBoss ? nextBoss.course?.courseCode || 'FINAL BOSS' : 'FAZE CLAN // RAID'}
+          </div>
+          <div className="text-[10px] sm:text-xs font-tech text-[#D7C8B8] pt-1 tracking-wider">
+            {pendingMilestones.length} MISSIONS REMAINING
+          </div>
+        </div>
+      </div>
+
+      {/* Bottom Control Section: Actions + Minimal Preview */}
+      <div className="relative z-10 w-full space-y-4 pt-4">
+        {/* Next Mission Preview (Border-Free) */}
+        {nextUpQuest && (
+          <div className="flex items-center justify-between gap-3 px-4 py-2 rounded-xl bg-black/60 backdrop-blur-md max-w-xl mx-auto shadow-[0_4px_20px_rgba(0,0,0,0.8)]">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="w-2 h-2 rounded-full bg-[#FF4655] shrink-0 shadow-[0_0_8px_#FF4655]" />
+              <span className="text-[10px] font-tech text-[#FF4655] font-bold uppercase tracking-widest shrink-0">
+                NEXT TARGET:
+              </span>
+              <span className="font-gaming text-xs sm:text-sm text-[#F5EBE0] font-bold truncate">
+                {nextUpQuest.title}
+              </span>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              <span className="text-[10px] font-tech font-black text-[#FF4655]">
+                +{nextUpQuest.xpReward} XP
+              </span>
               <button
                 type="button"
-                onClick={() => setIsUploadModalOpen(true)}
-                className="inline-flex items-center gap-3 px-8 py-4 rounded-2xl bg-gradient-to-r from-indigo-600 to-indigo-500 hover:from-indigo-500 hover:to-indigo-400 text-white font-fantasy font-black text-base border border-indigo-400/30 shadow-neu-raised hover:shadow-neu-raised-lg active:shadow-neu-inset active:translate-y-0.5 transition-all group"
+                onClick={() => handlePlayQuest(nextUpQuest)}
+                className="flex items-center gap-1 px-2.5 py-1 rounded bg-[#FF4655] hover:bg-[#FF5E6D] text-white text-[10px] font-tech font-bold uppercase tracking-wider transition-colors shadow-[0_0_8px_rgba(255,70,85,0.7)]"
               >
-                <FileUp className="w-5 h-5 text-indigo-200 group-hover:scale-110 transition-transform" />
-                <span>Upload My Syllabus PDF</span>
-                <ArrowRight className="w-5 h-5 text-indigo-200 group-hover:translate-x-1 transition-transform" />
+                <Gamepad2 className="w-3 h-3" />
+                <span>Play</span>
               </button>
             </div>
           </div>
-        </div>
+        )}
 
-        {/* The 5-Step Game Loop Guide */}
-        <div className="rounded-3xl p-6 sm:p-8 bg-[#0E1322] border border-white/[0.04] shadow-neu-raised">
-          <div className="text-center mb-6">
-            <h3 className="font-fantasy font-black text-lg text-slate-100">How the Game Works</h3>
-            <p className="text-xs text-slate-400 mt-1 font-mono">
-              Your semester loop in 5 easy steps. No complicated rules.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-5 gap-3">
-            {[
-              { step: '1', title: 'Upload Syllabus', desc: 'Drop your course PDF', icon: '📄' },
-              { step: '2', title: 'Get Quests', desc: 'Topics become study tasks', icon: '⚔️' },
-              { step: '3', title: 'Complete Quests', desc: 'Finish at your own pace', icon: '🎯' },
-              { step: '4', title: 'Earn XP', desc: 'Gain experience points', icon: '⭐' },
-              { step: '5', title: 'Level Up', desc: 'Vanquish the semester', icon: '👑' },
-            ].map((item) => (
-              <div
-                key={item.step}
-                className="p-4 rounded-2xl bg-[#070b14] border border-white/[0.03] shadow-neu-inset-sm flex flex-col items-center text-center relative group hover:border-indigo-500/30 transition-all"
-              >
-                <span className="text-2xl mb-2">{item.icon}</span>
-                <span className="text-[11px] font-mono text-sky-400 font-black mb-1">
-                  STEP {item.step}
-                </span>
-                <span className="text-xs font-bold text-slate-100 mb-0.5">{item.title}</span>
-                <span className="text-[11px] text-slate-400 leading-tight">{item.desc}</span>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* Syllabus Upload Modal */}
-        <SyllabusUploadModal
-          isOpen={isUploadModalOpen}
-          onClose={() => setIsUploadModalOpen(false)}
-        />
-      </div>
-    );
-  }
-
-
-  // -------------------------------------------------------------
-  // ACTIVE ADVENTURE DASHBOARD (Show Only What Matters)
-  // -------------------------------------------------------------
-  return (
-    <div className="space-y-6 max-w-6xl mx-auto">
-      {/* Top Banner: Greeting + Continue Adventure Big Button */}
-      <div className="rounded-3xl p-6 sm:p-7 bg-gradient-to-br from-[#101524] to-[#0a0d17] border border-white/[0.05] shadow-neu-raised flex flex-col md:flex-row md:items-center justify-between gap-5 backdrop-blur-md">
-        <div>
-          <div className="flex items-center gap-2 mb-1">
-            <span className="text-xs font-mono font-bold text-sky-300 uppercase tracking-widest">
-              Semester Adventure Hub
-            </span>
-            <span className="text-slate-500">•</span>
-            <span className="text-xs text-slate-300 font-bold font-mono">
-              {profile?.universityName || 'Academic Realm'}
-            </span>
-          </div>
-
-          <h1 className="text-2xl sm:text-3xl font-fantasy font-black text-white">
-            Hey,{' '}
-            <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-300 to-sky-300">
-              {profile?.displayName || 'Adventurer'}
-            </span>
-            !
-          </h1>
-          <p className="text-xs sm:text-sm text-slate-300 font-medium mt-1">
-            "Ready to defeat one tiny academic monster today?"
-          </p>
-        </div>
-
-        {/* Large Tactile Button: ▶ Continue Adventure (Calm, Soft Color) */}
-        <div className="flex flex-wrap items-center gap-3">
+        {/* Tactical Action Button */}
+        <div className="flex items-center justify-center">
           <button
             type="button"
-            onClick={handleContinueAdventure}
-            className="flex items-center gap-2.5 px-6 py-3.5 rounded-2xl bg-gradient-to-r from-[#5357c8] via-[#4b51bf] to-[#397db8] hover:from-[#5c61d6] hover:to-[#4189c7] text-white font-fantasy font-black text-sm border border-indigo-400/30 shadow-neu-raised hover:shadow-neu-raised-lg active:shadow-neu-inset active:translate-y-0.5 transition-all group"
+            onClick={handlePrimaryDeploy}
+            className="btn-valorant-primary text-xs sm:text-sm px-8 sm:px-10 py-2.5 sm:py-3 cursor-pointer shadow-[0_0_24px_rgba(255,70,85,0.8)]"
           >
-            <Play className="w-4 h-4 fill-white text-white group-hover:scale-110 transition-transform" />
-            <span>▶ Continue Adventure</span>
+            <Play className="w-4 h-4 fill-current mr-2" />
+            <span>LET'S BEGIN</span>
           </button>
-
-          <Button variant="secondary" size="md" onClick={() => setIsUploadModalOpen(true)}>
-            <FileUp className="w-4 h-4 mr-1.5 text-sky-300" />
-            <span>Upload Syllabus</span>
-          </Button>
         </div>
-      </div>
 
-      {/* The 4 Main Game Blocks */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* 1. YOUR LEVEL */}
-        <Card className="p-6 rounded-3xl border border-white/[0.04] bg-[#0E1322] shadow-neu-raised space-y-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <Sparkles className="w-5 h-5 text-indigo-400" />
-              <h2 className="font-fantasy font-black text-base text-slate-100">Your Level</h2>
-            </div>
-            <button
-              type="button"
-              onClick={() => navigate('/rewards')}
-              className="text-xs text-sky-400 hover:text-sky-300 font-bold font-mono underline"
-            >
-              View Rewards →
-            </button>
-          </div>
-
-          <div className="flex items-center gap-5">
-            {/* Neumorphic Extruded Dial with Sunken Concentric Moat (like reference image) */}
-            <div className="w-20 h-20 rounded-full neu-dial-moat p-1.5 flex items-center justify-center shrink-0">
-              <div className="w-full h-full rounded-full neu-dial flex items-center justify-center font-fantasy font-black text-2xl text-amber-200 border border-white/[0.12] shadow-neu-raised">
-                <span className="drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]">{levelInfo.level}</span>
-              </div>
-            </div>
-
-            <div className="flex-1 min-w-0">
-              <div className="flex justify-between items-baseline mb-1.5">
-                <span className="font-fantasy font-bold text-sm text-sky-400 truncate">
-                  {levelInfo.levelTitle}
-                </span>
-                <span className="font-mono text-xs text-slate-300 font-bold shrink-0">
-                  {levelInfo.xpInCurrentLevel} / {levelInfo.xpRequiredForNextLevel} XP
-                </span>
-              </div>
-              <ProgressBar
-                value={levelInfo.xpInCurrentLevel}
-                max={levelInfo.xpRequiredForNextLevel}
-                size="md"
-                variant="xp"
-              />
-            </div>
-          </div>
-
-          <div className="p-3.5 rounded-2xl bg-[#060810] border border-white/[0.04] shadow-neu-inset flex items-center justify-between text-xs text-slate-300 font-medium">
-            <span className="flex items-center gap-1.5 font-mono font-bold">
-              <Flame className="w-3.5 h-3.5 text-indigo-400" />
-              Total Academic XP: {levelInfo.totalXp}
-            </span>
-            <span className="text-[11px] text-amber-300 font-bold font-mono">
-              {levelInfo.xpRequiredForNextLevel - levelInfo.xpInCurrentLevel} XP until Level{' '}
-              {levelInfo.level + 1}
-            </span>
-          </div>
-        </Card>
-
-        {/* 4. NEXT BOSS */}
-        <Card className="p-6 rounded-3xl border border-white/[0.04] bg-[#0E1322] shadow-neu-raised space-y-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <ShieldAlert className="w-5 h-5 text-rose-400" />
-              <h2 className="font-fantasy font-black text-base text-slate-100">Next Boss</h2>
-            </div>
-            <button
-              type="button"
-              onClick={() => navigate('/bosses')}
-              className="text-xs text-rose-400 hover:text-rose-300 font-bold font-mono underline"
-            >
-              All Bosses →
-            </button>
-          </div>
-
-          {nextBoss ? (
-            <div className="space-y-3">
-              <div className="flex items-start justify-between gap-3">
-                <div>
-                  <h3 className="font-fantasy font-black text-base text-slate-100">
-                    {nextBoss.boss.title}
-                  </h3>
-                  <p className="text-xs text-sky-400 font-bold font-mono">
-                    {nextBoss.course?.courseName || 'Course Exam'}
-                  </p>
-                </div>
-                <Badge variant={nextBoss.isFinal ? 'rose' : 'purple'}>
-                  {nextBoss.boss.dueDate ? nextBoss.boss.dueDate : 'Date TBA'}
-                </Badge>
-              </div>
-
-              {/* Boss Health Bar - Sunken Channel */}
-              <div className="p-4 rounded-2xl bg-[#060810] border border-white/[0.04] shadow-neu-inset space-y-2">
-                <div className="flex justify-between items-center text-xs font-bold font-mono">
-                  <span className="text-rose-400">
-                    Boss HP: {nextBoss.currentHp} / {nextBoss.maxHp}
-                  </span>
-                  <span className="text-[11px] text-sky-400">
-                    Preparation: {nextBoss.prepPercent}%
-                  </span>
-                </div>
-                <ProgressBar
-                  value={nextBoss.maxHp - nextBoss.currentHp}
-                  max={nextBoss.maxHp}
-                  size="md"
-                  variant="boss_hp"
-                />
-              </div>
-
-              <p className="text-[11px] text-slate-300 font-medium leading-snug">
-                Complete your preparation quests to reduce the boss's HP.
-              </p>
-
-              <div className="pt-1">
-                <Button
-                  variant="primary"
-                  size="sm"
-                  className="w-full justify-center font-black"
-                  onClick={() => navigate('/bosses')}
-                >
-                  <Swords className="w-4 h-4 mr-1.5" />
-                  <span>Prepare for Boss</span>
-                </Button>
-              </div>
-            </div>
-          ) : (
-            <div className="p-6 rounded-2xl bg-[#070b14] border border-white/[0.03] shadow-neu-inset-sm text-center text-xs text-slate-300 space-y-2">
-              <p className="text-slate-100 font-bold">No boss encounters scheduled right now.</p>
-              <p className="text-[11px] text-slate-400">
-                Major midterm and final exams from your syllabi will appear here as boss fights.
-              </p>
-            </div>
-          )}
-        </Card>
-
-        {/* 2. TODAY'S QUESTS */}
-        <Card className="p-6 rounded-3xl border border-white/[0.04] bg-[#0E1322] shadow-neu-raised space-y-4 lg:col-span-1">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <Swords className="w-5 h-5 text-sky-400" />
-              <h2 className="font-fantasy font-black text-base text-slate-100">Today's Quests</h2>
-              <span className="text-xs font-mono font-black px-2.5 py-0.5 rounded-full bg-[#070b14] text-sky-300 border border-sky-500/30 shadow-neu-inset-sm">
-                {todaysQuests.length}
-              </span>
-            </div>
-            <button
-              type="button"
-              onClick={() => navigate('/quests')}
-              className="text-xs text-sky-400 hover:text-sky-300 font-bold font-mono underline"
-            >
-              All Quests →
-            </button>
-          </div>
-
-          {todaysQuests.length === 0 ? (
-            <div className="p-6 rounded-2xl bg-[#070b14] border border-white/[0.03] shadow-neu-inset-sm text-center text-xs text-slate-300 space-y-1">
-              <p className="text-sky-400 font-bold">All quests cleared!</p>
-              <p className="text-[11px] text-slate-400">
-                Take a breather or upload another syllabus to continue your adventure.
-              </p>
-            </div>
-          ) : (
-            <div className="space-y-2.5">
-              {todaysQuests.map((quest) => (
-                <div
-                  key={quest.id}
-                  className="p-3.5 rounded-2xl bg-[#0E1322] hover:bg-[#12182a] border border-white/[0.03] shadow-neu-raised-sm hover:shadow-neu-raised active:shadow-neu-inset-sm transition-all flex items-center justify-between gap-3 group"
-                >
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-2 mb-1 flex-wrap">
-                      <span
-                        className="text-[10px] font-mono font-black px-2 py-0.5 rounded-full border border-white/10 shadow-neu-raised-sm"
-                        style={{
-                          backgroundColor: quest.courseColor,
-                          color: '#ffffff',
-                        }}
-                      >
-                        {quest.courseCode}
-                      </span>
-                      <span className="text-[10px] text-slate-300 flex items-center gap-1 font-mono font-bold">
-                        <Clock className="w-3 h-3 text-slate-400" />
-                        {quest.timeEstimate}
-                      </span>
-                      <span
-                        className={`text-[9px] uppercase font-black px-2 py-0.5 rounded-full border ${
-                          quest.difficulty === 'Easy'
-                            ? 'bg-sky-500/15 text-sky-300 border-sky-500/30 shadow-neu-inset-sm'
-                            : quest.difficulty === 'Medium'
-                            ? 'bg-indigo-500/15 text-indigo-300 border-indigo-500/30 shadow-neu-inset-sm'
-                            : 'bg-rose-500/15 text-rose-300 border-rose-500/30 shadow-neu-inset-sm'
-                        }`}
-                      >
-                        {quest.difficulty}
-                      </span>
-                    </div>
-
-                    <h4 className="text-xs sm:text-sm font-bold text-slate-100 truncate group-hover:text-sky-300 transition-colors">
-                      {quest.title}
-                    </h4>
-                    <p className="text-[11px] text-slate-400 truncate mt-0.5">
-                      {quest.description}
-                    </p>
-                  </div>
-
-                  {/* Play Quest Action */}
-                  <div className="flex flex-col items-end gap-1.5 shrink-0">
-                    <span className="text-[11px] font-mono font-black text-amber-300">
-                      +{quest.xpReward} XP
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => handlePlayQuest(quest)}
-                      className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-2xl bg-gradient-to-r from-[#5357c8] to-[#397db8] hover:from-[#5c61d6] hover:to-[#4189c7] text-white font-fantasy font-black text-xs border border-indigo-400/25 shadow-neu-raised-sm hover:shadow-neu-raised active:shadow-neu-inset-sm transition-all active:translate-y-0.5 group"
-                    >
-                      <Gamepad2 className="w-3.5 h-3.5 text-white group-hover:scale-110 transition-transform" />
-                      <span>Play</span>
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </Card>
-
-        {/* 3. YOUR ADVENTURE (Courses & Progress) */}
-        <Card className="p-6 rounded-3xl border border-white/[0.04] bg-[#0E1322] shadow-neu-raised space-y-4 lg:col-span-1">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <BookOpen className="w-5 h-5 text-indigo-400" />
-              <h2 className="font-fantasy font-black text-base text-slate-100">Your Adventure</h2>
-              <span className="text-xs font-mono font-black px-2.5 py-0.5 rounded-full bg-[#070b14] text-indigo-300 border border-indigo-500/30 shadow-neu-inset-sm">
-                {courses.length} Courses
-              </span>
-            </div>
-            <button
-              type="button"
-              onClick={() => navigate('/courses')}
-              className="text-xs text-indigo-400 hover:text-sky-300 font-bold font-mono underline"
-            >
-              All Courses →
-            </button>
-          </div>
-
-          <div className="space-y-3">
-            {courses.slice(0, 3).map((course) => {
-              const courseMilestones = milestones.filter((m) => m.courseId === course.id);
-              const completedMilestones = courseMilestones.filter((m) => m.status === 'completed');
-              const percent =
-                courseMilestones.length > 0
-                  ? Math.round((completedMilestones.length / courseMilestones.length) * 100)
-                  : 0;
-
-              return (
-                <div
-                  key={course.id}
-                  onClick={() => navigate(`/courses/${course.id}`)}
-                  className="p-3.5 rounded-2xl bg-[#0E1322] hover:bg-[#12182a] border border-white/[0.03] shadow-neu-raised-sm hover:shadow-neu-raised transition-all cursor-pointer space-y-2 group"
-                >
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2 min-w-0">
-                      <span
-                        className="w-3 h-3 rounded-full shrink-0 border border-white/20 shadow-neu-raised-sm"
-                        style={{ backgroundColor: course.color || '#6366f1' }}
-                      />
-                      <span className="font-fantasy font-bold text-xs sm:text-sm text-slate-200 truncate group-hover:text-sky-300 transition-colors">
-                        {course.courseName}
-                      </span>
-                    </div>
-                    <span className="font-mono text-xs text-sky-400 font-black shrink-0">
-                      {percent}%
-                    </span>
-                  </div>
-
-                  <ProgressBar value={percent} size="sm" variant="cyan" />
-
-                  <div className="flex justify-between items-center text-[10px] font-mono text-slate-400 pt-0.5">
-                    <span className="font-bold text-slate-300">{course.courseCode}</span>
-                    <span>
-                      {completedMilestones.length} / {courseMilestones.length} Quests Conquered
-                    </span>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </Card>
-      </div>
-
-      {/* Visual Game Loop Footer Guide */}
-      <div className="rounded-2xl p-4 bg-[#070b14] border border-white/[0.03] shadow-neu-inset-sm flex flex-wrap items-center justify-center gap-3 sm:gap-6 text-center text-xs text-slate-300 font-bold font-mono">
-        <span className="text-indigo-300 font-fantasy font-black uppercase">The Semester Loop:</span>
-        <span className="flex items-center gap-1.5 font-bold">📄 Upload Syllabus</span>
-        <span>→</span>
-        <span className="flex items-center gap-1.5 font-bold">⚔️ Get Quests</span>
-        <span>→</span>
-        <span className="flex items-center gap-1.5 font-bold">🎯 Complete Quests</span>
-        <span>→</span>
-        <span className="flex items-center gap-1.5 font-bold">⭐ Earn XP</span>
-        <span>→</span>
-        <span className="flex items-center gap-1.5 font-bold">👑 Level Up</span>
+        {/* Bottom Repeated Decal Banner (Border-Free) - slightly shifted up */}
+        <div className="w-full flex items-center justify-between text-[9px] sm:text-[11px] font-tech text-[#F5EBE0]/60 tracking-[0.25em] uppercase pt-2 -translate-y-2.5 sm:-translate-y-4 lg:-translate-y-5">
+          <span className="hidden sm:inline">THAT NEW FIRE</span>
+          <span>THAT NEW FIRE</span>
+          <span className="text-[#FF4655] font-black">NEW FIRE</span>
+          <span>THAT NEW FIRE</span>
+          <span className="hidden sm:inline">THAT NEW FIRE</span>
+        </div>
       </div>
 
       {/* Syllabus Upload Modal */}
@@ -672,7 +337,7 @@ export const DashboardPage: React.FC = () => {
         onClose={() => setIsUploadModalOpen(false)}
       />
 
-      {/* Interactive Quest Play Modal */}
+      {/* Interactive Mini-Game Quest Play Modal */}
       <PlayQuestModal
         isOpen={isPlayModalOpen}
         onClose={() => {
@@ -684,4 +349,3 @@ export const DashboardPage: React.FC = () => {
     </div>
   );
 };
-

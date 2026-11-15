@@ -157,33 +157,33 @@ export const ProfessorPanic: React.FC<ProfessorPanicProps> = ({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 10, scale: 0.9 }}
             transition={{ duration: 0.2 }}
-            className="relative max-w-xs md:max-w-sm rounded-3xl p-4 bg-[#0E1322] border border-white/[0.04] shadow-neu-raised text-xs md:text-sm text-slate-200 backdrop-blur-md"
+            className="relative max-w-xs md:max-w-sm rounded-3xl p-4 bg-[#2F231D] border border-[#F5EBE0]/15 shadow-neu-raised text-xs md:text-sm text-[#F5EBE0] backdrop-blur-md"
           >
             {/* Triangular pointer */}
-            <div className="absolute -bottom-2 right-6 w-0 h-0 border-l-[8px] border-l-transparent border-r-[8px] border-r-transparent border-t-[8px] border-t-[#0E1322]" />
+            <div className="absolute -bottom-2 right-6 w-0 h-0 border-l-[8px] border-l-transparent border-r-[8px] border-r-transparent border-t-[8px] border-t-[#2F231D]" />
 
             <div className="flex items-start justify-between gap-2 mb-1">
-              <div className="flex items-center gap-1.5 font-bold text-sky-400 tracking-wider text-[11px] uppercase">
-                <Sparkles className="w-3.5 h-3.5 text-indigo-400 animate-spin" style={{ animationDuration: '6s' }} />
+              <div className="flex items-center gap-1.5 font-bold text-[#D97706] tracking-wider text-[11px] uppercase">
+                <Sparkles className="w-3.5 h-3.5 text-[#D97706] animate-spin" style={{ animationDuration: '6s' }} />
                 <span>Prof. Panic (Lvl {levelInfo.level} Advisor)</span>
               </div>
               <button
                 type="button"
                 onClick={() => setIsBubbleOpen(false)}
-                className="text-slate-400 hover:text-white transition-colors p-0.5"
+                className="text-[#D7C8B8] hover:text-[#F5EBE0] transition-colors p-0.5"
                 title="Dismiss bubble"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
             </div>
 
-            <p className="leading-relaxed text-slate-200 font-medium cursor-pointer" onClick={cycleMessage}>
+            <p className="leading-relaxed text-[#F5EBE0] font-medium cursor-pointer" onClick={cycleMessage}>
               "{currentMessage}"
             </p>
 
-            <div className="mt-2 pt-2 border-t border-white/[0.04] flex items-center justify-between text-[10px] text-slate-400">
+            <div className="mt-2 pt-2 border-t border-[#F5EBE0]/10 flex items-center justify-between text-[10px] text-[#D7C8B8]">
               <span className="italic">Click wizard for more wisdom</span>
-              <span className="uppercase text-[9px] font-bold px-2.5 py-0.5 rounded-full bg-[#070b14] text-indigo-300 border border-indigo-500/30 shadow-neu-inset-sm">
+              <span className="uppercase text-[9px] font-bold px-2.5 py-0.5 rounded-full bg-[#17100D] text-[#D97706] border border-[#D97706]/30 shadow-neu-inset-sm">
                 {humorMode} mode
               </span>
             </div>
@@ -195,7 +195,7 @@ export const ProfessorPanic: React.FC<ProfessorPanicProps> = ({
       <motion.button
         type="button"
         onClick={cycleMessage}
-        className="relative group p-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 rounded-full"
+        className="relative group p-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D97706] rounded-full"
         whileHover={{ scale: 1.05 }}
         whileTap={{ scale: 0.95 }}
         title="Professor Panic — Click for commentary!"
@@ -206,32 +206,32 @@ export const ProfessorPanic: React.FC<ProfessorPanicProps> = ({
             dynamicMood === 'worried'
               ? 'bg-rose-500/30'
               : dynamicMood === 'victory'
-              ? 'bg-emerald-500/30'
+              ? 'bg-amber-500/30'
               : dynamicMood === 'error'
               ? 'bg-rose-500/40'
-              : 'bg-gradient-to-tr from-indigo-500/40 via-sky-500/30 to-indigo-600/30'
+              : 'bg-gradient-to-tr from-[#D97706]/40 via-[#B45309]/30 to-[#D97706]/30'
           }`}
         />
 
         {/* Wizard SVG Artwork inside Circular Neumorphic Dial */}
-        <div className="relative w-14 h-14 md:w-16 md:h-16 rounded-full neu-dial border border-white/[0.06] shadow-neu-raised p-1 flex items-center justify-center overflow-hidden hover:scale-105 active:scale-95 transition-all">
+        <div className="relative w-14 h-14 md:w-16 md:h-16 rounded-full neu-dial border border-[#F5EBE0]/10 shadow-neu-raised p-1 flex items-center justify-center overflow-hidden hover:scale-105 active:scale-95 transition-all">
           <svg viewBox="0 0 100 100" className="w-full h-full">
             <defs>
               <linearGradient id="hatGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stopColor="#6366F1" />
-                <stop offset="100%" stopColor="#38BDF8" />
+                <stop offset="0%" stopColor="#D97706" />
+                <stop offset="100%" stopColor="#B45309" />
               </linearGradient>
               <linearGradient id="orbGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stopColor="#38BDF8" />
-                <stop offset="100%" stopColor="#6366F1" />
+                <stop offset="0%" stopColor="#F5EBE0" />
+                <stop offset="100%" stopColor="#D97706" />
               </linearGradient>
             </defs>
 
             {/* Glowing Aura Inside */}
-            <circle cx="50" cy="50" r="45" fill="#090b14" />
+            <circle cx="50" cy="50" r="45" fill="#17100D" />
 
             {/* Wizard Body / Robe */}
-            <path d="M28 85 Q50 65 72 85 L76 96 L24 96 Z" fill="#3b0764" stroke="#a855f7" strokeWidth="1.5" />
+            <path d="M28 85 Q50 65 72 85 L76 96 L24 96 Z" fill="#271E18" stroke="#D97706" strokeWidth="1.5" />
 
             {/* Beard */}
             <path d="M38 58 Q50 82 62 58 Q50 72 38 58 Z" fill="#e2e8f0" />

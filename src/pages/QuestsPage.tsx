@@ -198,67 +198,71 @@ export const QuestsPage: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6 max-w-6xl mx-auto">
+    <div className="space-y-6 w-full mx-auto">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2">
-            <Swords className="w-6 h-6 text-sky-400" />
-            <h1 className="text-2xl sm:text-3xl font-fantasy font-black text-slate-100">
-              My Quests
+          <div className="flex items-center gap-2.5">
+            <Swords className="w-6 h-6 text-[#FF4655]" />
+            <h1 className="text-2xl sm:text-3xl font-gaming font-black text-[#F5EBE0] tracking-wide uppercase">
+              Mission Dossier &amp; Tactical Quests
             </h1>
-            <span className="text-xs font-mono font-black px-3 py-0.5 rounded-full bg-[#070b14] text-sky-300 border border-sky-500/30 shadow-neu-inset-sm">
+            <span className="text-xs font-tech font-black px-3 py-0.5 rounded bg-[#140C0E] text-[#FF4655] border border-red-500/40 shadow-[0_0_12px_rgba(255,70,85,0.4)]">
               {activeCount} Active
             </span>
           </div>
-          <p className="text-xs text-slate-400 mt-1">
-            Complete study tasks to earn XP and level up your semester adventure.
+          <p className="text-xs text-[#BCAAA4] mt-1 font-tech">
+            // VALORANT FIRST STRIKE: Complete your syllabus combat tasks to earn XP and level up.
           </p>
         </div>
 
         <div className="flex items-center gap-2.5">
-          <Button variant="primary" size="sm" onClick={() => setIsUploadModalOpen(true)}>
-            <FileUp className="w-4 h-4 mr-1.5 text-white" />
+          <button
+            type="button"
+            onClick={() => setIsUploadModalOpen(true)}
+            className="btn-valorant-primary text-xs py-2 px-4"
+          >
+            <FileUp className="w-4 h-4 mr-1 text-white" />
             <span>Upload Syllabus</span>
-          </Button>
+          </button>
 
-          <Button
-            variant="secondary"
-            size="sm"
+          <button
+            type="button"
             onClick={() => {
               setSelectedMilestoneForEdit(null);
               setIsMilestoneModalOpen(true);
             }}
+            className="btn-valorant-outline text-xs py-2 px-3.5"
           >
-            <Plus className="w-4 h-4 mr-1.5 text-sky-300" />
+            <Plus className="w-4 h-4 mr-1 text-[#FF4655]" />
             <span>New Quest</span>
-          </Button>
+          </button>
         </div>
       </div>
 
-      {/* Tabs & Controls - Sunken Pill Container */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-white/[0.04]">
-        {/* Status Tabs in Inset Slot */}
-        <div className="p-1.5 rounded-2xl bg-[#060810] border border-white/[0.04] shadow-neu-inset flex items-center gap-1.5">
+      {/* Tabs & Controls - Tactical Ribbon */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-white/10">
+        {/* Status Tabs */}
+        <div className="p-1 rounded-xl bg-[#0F0A0C] border border-red-500/20 flex items-center gap-1">
           <button
             type="button"
             onClick={() => setActiveTab('active')}
-            className={`px-5 py-2.5 rounded-xl text-xs font-bold font-fantasy transition-all ${
+            className={`px-5 py-2 rounded-lg text-xs font-tech font-bold uppercase tracking-wider transition-all ${
               activeTab === 'active'
-                ? 'bg-gradient-to-br from-[#161e34] to-[#0c101c] text-white border border-white/[0.08] shadow-neu-raised'
-                : 'text-slate-400 hover:text-white'
+                ? 'bg-[#FF4655] text-white shadow-[0_0_16px_rgba(255,70,85,0.7)]'
+                : 'text-[#D7C8B8] hover:text-[#F5EBE0] hover:bg-white/5'
             }`}
           >
-            Active Quests ({activeCount})
+            Active Missions ({activeCount})
           </button>
 
           <button
             type="button"
             onClick={() => setActiveTab('completed')}
-            className={`px-5 py-2.5 rounded-xl text-xs font-bold font-fantasy transition-all ${
+            className={`px-5 py-2 rounded-lg text-xs font-tech font-bold uppercase tracking-wider transition-all ${
               activeTab === 'completed'
-                ? 'bg-gradient-to-br from-[#161e34] to-[#0c101c] text-emerald-300 border border-emerald-400/30 shadow-neu-raised'
-                : 'text-slate-400 hover:text-white'
+                ? 'bg-[#FF4655] text-white shadow-[0_0_16px_rgba(255,70,85,0.7)]'
+                : 'text-[#D7C8B8] hover:text-[#F5EBE0] hover:bg-white/5'
             }`}
           >
             Completed ({completedCount})
@@ -271,9 +275,9 @@ export const QuestsPage: React.FC = () => {
             <select
               value={selectedCourseId}
               onChange={(e) => setSelectedCourseId(e.target.value)}
-              className="bg-[#060810] border border-white/[0.04] shadow-neu-inset text-xs font-bold text-slate-200 rounded-2xl px-4 py-2.5 focus:outline-none focus:border-indigo-500/50"
+              className="bg-[#0F0A0C] border border-red-500/20 text-xs font-tech font-bold text-[#F5EBE0] rounded-xl px-4 py-2 focus:outline-none focus:border-[#FF4655]"
             >
-              <option value="all">All Courses ({courses.length})</option>
+              <option value="all">All Sectors ({courses.length})</option>
               {courses.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.courseCode} — {c.courseName}
@@ -283,13 +287,13 @@ export const QuestsPage: React.FC = () => {
           )}
 
           <div className="relative">
-            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3.5 top-3" />
+            <Search className="w-3.5 h-3.5 text-[#D7C8B8] absolute left-3.5 top-2.5" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search quests..."
-              className="bg-[#060810] border border-white/[0.04] shadow-neu-inset text-xs font-bold text-slate-200 rounded-2xl pl-9 pr-4 py-2.5 focus:outline-none focus:border-indigo-500/50 w-36 sm:w-52 placeholder:text-slate-500"
+              placeholder="Search missions..."
+              className="bg-[#0F0A0C] border border-red-500/20 text-xs font-tech text-[#F5EBE0] rounded-xl pl-9 pr-4 py-1.5 focus:outline-none focus:border-[#FF4655] w-36 sm:w-52 placeholder:text-[#A8988A]"
             />
           </div>
         </div>
@@ -298,20 +302,20 @@ export const QuestsPage: React.FC = () => {
       {/* Quests Display */}
       {courses.length === 0 ? (
         <EmptyState
-          icon={<Swords className="w-8 h-8 text-sky-400" />}
+          icon={<Swords className="w-8 h-8 text-[#FACC15]" />}
           title="No Quests Yet"
           description="Upload your course syllabus PDF to automatically generate study quests and turn your topics into adventure tasks."
           actionLabel="Upload Syllabus PDF"
           onAction={() => setIsUploadModalOpen(true)}
         />
       ) : filteredQuests.length === 0 ? (
-        <div className="p-12 text-center rounded-3xl bg-[#0E1322] border border-white/[0.04] shadow-neu-raised space-y-2">
-          <p className="text-slate-200 font-fantasy text-sm font-black">
+        <div className="p-12 text-center rounded-2xl gaming-card space-y-2">
+          <p className="text-[#F5EBE0] font-gaming text-base font-bold">
             {activeTab === 'active'
               ? 'No active quests found!'
               : 'No completed quests in this view.'}
           </p>
-          <p className="text-xs text-slate-400 font-medium">
+          <p className="text-xs text-[#BCAAA4] font-tech font-medium">
             {activeTab === 'active'
               ? 'Great job! You have cleared all pending quests in this filter.'
               : 'Complete active quests to populate your conquest history.'}
@@ -324,16 +328,16 @@ export const QuestsPage: React.FC = () => {
               {/* Course Group Header */}
               <div className="flex items-center gap-2.5 px-1">
                 <span
-                  className="w-3.5 h-3.5 rounded-full shrink-0 border border-white/20 shadow-neu-raised-sm"
+                  className="w-3.5 h-3.5 rounded-full shrink-0 border border-white/20"
                   style={{ backgroundColor: group.color }}
                 />
-                <h3 className="font-fantasy font-black text-sm text-slate-200">
+                <h3 className="font-gaming font-bold text-base text-[#F5EBE0]">
                   {group.courseName}
                 </h3>
-                <span className="text-[10px] font-mono font-bold text-slate-400">
+                <span className="text-[11px] font-tech font-bold text-[#FACC15]">
                   ({group.courseCode})
                 </span>
-                <span className="text-xs font-mono font-black px-2.5 py-0.5 rounded-full bg-[#070b14] text-indigo-300 border border-indigo-500/30 shadow-neu-inset-sm ml-auto">
+                <span className="text-xs font-tech font-black px-2.5 py-0.5 rounded-full bg-[#140D09] text-[#FACC15] border border-[#FACC15]/40 ml-auto">
                   {group.quests.length} {group.quests.length === 1 ? 'quest' : 'quests'}
                 </span>
               </div>
@@ -341,16 +345,16 @@ export const QuestsPage: React.FC = () => {
               {/* Grid of Quest Cards */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {group.quests.map((quest) => (
-                  <Card
+                  <div
                     key={quest.id}
-                    className="p-5 rounded-3xl bg-[#0E1322] hover:bg-[#12182a] border border-white/[0.04] shadow-neu-raised hover:shadow-neu-raised-lg transition-all flex flex-col justify-between gap-3 group"
+                    className="p-5 rounded-2xl bg-[#0F0A0C]/90 border border-red-500/20 hover:border-[#FF4655] flex flex-col justify-between gap-3 group transition-all shadow-lg"
                   >
                     <div>
                       {/* Top Badges */}
                       <div className="flex items-center justify-between gap-2 mb-2">
                         <div className="flex items-center gap-1.5 flex-wrap">
                           <span
-                            className="text-[10px] font-mono font-black px-2.5 py-0.5 rounded-full border border-white/10 shadow-neu-raised-sm"
+                            className="text-[10px] font-tech font-black px-2 py-0.5 rounded border border-white/20"
                             style={{
                               backgroundColor: quest.courseColor,
                               color: '#ffffff',
@@ -359,41 +363,41 @@ export const QuestsPage: React.FC = () => {
                             {quest.courseCode}
                           </span>
 
-                          <span className="text-[10px] text-slate-300 flex items-center gap-1 font-mono font-bold">
-                            <Clock className="w-3 h-3 text-slate-400" />
+                          <span className="text-[10px] text-[#D7C8B8] flex items-center gap-1 font-tech font-bold">
+                            <Clock className="w-3 h-3 text-[#D7C8B8]" />
                             {quest.timeEstimate}
                           </span>
 
                           <span
-                            className={`text-[9px] uppercase font-black px-2 py-0.5 rounded-full border ${
+                            className={`text-[9px] uppercase font-tech font-black px-2 py-0.5 rounded border ${
                               quest.difficulty === 'Easy'
-                                ? 'bg-sky-500/15 text-sky-300 border-sky-500/30 shadow-neu-inset-sm'
+                                ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
                                 : quest.difficulty === 'Medium'
-                                ? 'bg-indigo-500/15 text-indigo-300 border-indigo-500/30 shadow-neu-inset-sm'
-                                : 'bg-rose-500/15 text-rose-300 border-rose-500/30 shadow-neu-inset-sm'
+                                ? 'bg-amber-500/15 text-amber-300 border-amber-500/30'
+                                : 'bg-rose-500/15 text-rose-300 border-rose-500/30'
                             }`}
                           >
                             {quest.difficulty}
                           </span>
                         </div>
 
-                        <span className="text-xs font-mono font-black text-amber-300 shrink-0">
+                        <span className="text-xs font-tech font-black text-[#FF4655] shrink-0">
                           +{quest.xpReward} XP
                         </span>
                       </div>
 
                       {/* Quest Title & Description */}
-                      <h4 className="font-fantasy font-black text-sm text-slate-100 group-hover:text-sky-300 transition-colors">
+                      <h4 className="font-gaming font-bold text-base text-[#F5EBE0] group-hover:text-[#FF4655] transition-colors">
                         {quest.title}
                       </h4>
-                      <p className="text-xs text-slate-400 mt-1 line-clamp-2 leading-relaxed font-medium">
+                      <p className="text-xs text-[#D7C8B8] mt-1 line-clamp-2 leading-relaxed font-tech">
                         {quest.description}
                       </p>
                     </div>
 
                     {/* Bottom Action Footer */}
-                    <div className="pt-2.5 border-t border-white/[0.04] flex items-center justify-between gap-2">
-                      <span className="text-[10px] text-slate-400 font-mono font-bold">
+                    <div className="pt-2.5 border-t border-white/10 flex items-center justify-between gap-2">
+                      <span className="text-[10px] text-[#D7C8B8] font-tech font-bold">
                         {quest.dueDate ? `Due: ${quest.dueDate}` : 'Self-paced'}
                       </span>
 
@@ -401,24 +405,24 @@ export const QuestsPage: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => handlePlayQuest(quest)}
-                          className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-2xl bg-gradient-to-r from-[#5357c8] to-[#397db8] hover:from-[#5c61d6] hover:to-[#4189c7] text-white font-fantasy font-black text-xs border border-indigo-400/25 shadow-neu-raised-sm hover:shadow-neu-raised active:shadow-neu-inset-sm transition-all active:translate-y-0.5 group"
+                          className="px-4 py-1.5 rounded-lg bg-[#FF4655] hover:bg-[#FF5E6D] text-white font-gaming font-black text-xs uppercase tracking-wider shadow-[0_0_14px_rgba(255,70,85,0.6)] transition-all flex items-center gap-1.5 group active:scale-95"
                         >
                           <Gamepad2 className="w-3.5 h-3.5 text-white group-hover:scale-110 transition-transform" />
-                          <span>Play Quest</span>
+                          <span>Deploy Quest</span>
                         </button>
                       ) : (
                         <button
                           type="button"
                           onClick={() => handlePlayQuest(quest)}
-                          className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-2xl bg-[#0E1322] hover:bg-[#131a2e] text-slate-200 text-xs font-bold font-fantasy border border-white/[0.04] shadow-neu-raised-sm hover:shadow-neu-raised active:shadow-neu-inset-sm transition-all active:translate-y-0.5"
+                          className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg border border-white/15 bg-white/5 hover:border-[#FF4655] text-[#F5EBE0] text-xs font-tech font-bold transition-all"
                           title="Replay in practice mode (0 duplicate XP)"
                         >
-                          <RotateCcw className="w-3.5 h-3.5 text-slate-200" />
-                          <span>Replay Quest</span>
+                          <RotateCcw className="w-3.5 h-3.5 text-[#FF4655]" />
+                          <span>Replay</span>
                         </button>
                       )}
                     </div>
-                  </Card>
+                  </div>
                 ))}
               </div>
             </div>

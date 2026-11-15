@@ -150,7 +150,7 @@ export const MilestoneModal: React.FC<MilestoneModalProps> = ({
           {difficulty === 'boss_fight' || difficulty === 'final_raid' ? (
             <Swords className="w-5 h-5 text-rose-400" />
           ) : (
-            <Sparkles className="w-5 h-5 text-sky-400" />
+            <Sparkles className="w-5 h-5 text-[#D97706]" />
           )}
           <span>{milestoneToEdit ? 'Inspect Quest / Boss Encounter' : 'Inscribe New Academic Quest'}</span>
         </div>
@@ -160,7 +160,7 @@ export const MilestoneModal: React.FC<MilestoneModalProps> = ({
     >
       <form onSubmit={handleSubmit} className="space-y-4">
         {/* Dynamic RPG Preview Banner */}
-        <div className="p-4 rounded-3xl bg-[#070b14] border border-white/[0.03] shadow-neu-inset-sm flex items-center justify-between">
+        <div className="p-4 rounded-3xl bg-[#17100D] border border-[#F5EBE0]/08 shadow-neu-inset-sm flex items-center justify-between">
           <div>
             <div className="flex items-center gap-2 mb-1">
               <span
@@ -172,7 +172,7 @@ export const MilestoneModal: React.FC<MilestoneModalProps> = ({
                 +{xpReward} XP Bounty
               </span>
             </div>
-            <p className="text-[11px] text-slate-300">{difficultyInfo.description}</p>
+            <p className="text-[11px] text-[#D7C8B8]">{difficultyInfo.description}</p>
           </div>
 
           {bossHp !== null && (
@@ -181,15 +181,15 @@ export const MilestoneModal: React.FC<MilestoneModalProps> = ({
                 Boss Health
               </span>
               <span className="text-sm font-mono text-rose-400 font-bold">{bossHp} HP</span>
-              <span className="text-[10px] text-slate-400 block">({weightPercent}% grade weight)</span>
+              <span className="text-[10px] text-[#BCAAA4] block">({weightPercent}% grade weight)</span>
             </div>
           )}
         </div>
 
         {/* Title */}
         <div>
-          <label className="block text-xs font-medium text-slate-300 mb-1">
-            Quest / Assessment Title <span className="text-indigo-400 font-bold">*</span>
+          <label className="block text-xs font-medium text-[#D7C8B8] mb-1">
+            Quest / Assessment Title <span className="text-[#D97706] font-bold">*</span>
           </label>
           <input
             type="text"
@@ -197,21 +197,21 @@ export const MilestoneModal: React.FC<MilestoneModalProps> = ({
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             placeholder="e.g. Midterm Examination or Lab 3: Binary Search"
-            className="w-full bg-[#070b14] border border-white/[0.03] shadow-neu-inset-sm focus:border-indigo-500/50 rounded-2xl px-3 py-2 text-xs text-slate-100 focus:outline-none transition-all"
+            className="w-full bg-[#17100D] border border-[#F5EBE0]/08 shadow-neu-inset-sm focus:border-[#D97706]/60 rounded-2xl px-3 py-2 text-xs text-[#F5EBE0] focus:outline-none transition-all"
           />
         </div>
 
         {/* Course and Type */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label className="block text-xs font-medium text-slate-300 mb-1">
-              Course <span className="text-indigo-400 font-bold">*</span>
+            <label className="block text-xs font-medium text-[#D7C8B8] mb-1">
+              Course <span className="text-[#D97706] font-bold">*</span>
             </label>
             <select
               required
               value={courseId}
               onChange={(e) => setCourseId(e.target.value)}
-              className="w-full bg-[#070b14] border border-white/[0.03] shadow-neu-inset-sm focus:border-indigo-500/50 rounded-2xl px-3 py-2 text-xs text-slate-100 focus:outline-none transition-all"
+              className="w-full bg-[#17100D] border border-[#F5EBE0]/08 shadow-neu-inset-sm focus:border-[#D97706]/60 rounded-2xl px-3 py-2 text-xs text-[#F5EBE0] focus:outline-none transition-all"
             >
               {courses.length === 0 && <option value="">No courses created yet</option>}
               {courses.map((c) => (
@@ -223,11 +223,11 @@ export const MilestoneModal: React.FC<MilestoneModalProps> = ({
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-slate-300 mb-1">Quest Type</label>
+            <label className="block text-xs font-medium text-[#D7C8B8] mb-1">Quest Type</label>
             <select
               value={milestoneType}
               onChange={(e) => setMilestoneType(e.target.value as MilestoneType)}
-              className="w-full bg-[#070b14] border border-white/[0.03] shadow-neu-inset-sm focus:border-indigo-500/50 rounded-2xl px-3 py-2 text-xs text-slate-100 focus:outline-none transition-all"
+              className="w-full bg-[#17100D] border border-[#F5EBE0]/08 shadow-neu-inset-sm focus:border-[#D97706]/60 rounded-2xl px-3 py-2 text-xs text-[#F5EBE0] focus:outline-none transition-all"
             >
               <option value="assignment">Assignment (Quest)</option>
               <option value="quiz">Quiz (Elite Encounter)</option>
@@ -245,37 +245,37 @@ export const MilestoneModal: React.FC<MilestoneModalProps> = ({
         {/* Due Date, Time, and Assessment Weight */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div>
-            <label className="block text-xs font-medium text-slate-300 mb-1">Due Date</label>
+            <label className="block text-xs font-medium text-[#D7C8B8] mb-1">Due Date</label>
             <div className="relative">
-              <Calendar className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5" />
+              <Calendar className="w-3.5 h-3.5 text-[#BCAAA4] absolute left-3 top-2.5" />
               <input
                 type="date"
                 value={dueDate}
                 onChange={(e) => setDueDate(e.target.value)}
-                className="w-full bg-[#070b14] border border-white/[0.03] shadow-neu-inset-sm focus:border-indigo-500/50 rounded-2xl pl-8 pr-3 py-2 text-xs text-slate-100 focus:outline-none transition-all"
+                className="w-full bg-[#17100D] border border-[#F5EBE0]/08 shadow-neu-inset-sm focus:border-[#D97706]/60 rounded-2xl pl-8 pr-3 py-2 text-xs text-[#F5EBE0] focus:outline-none transition-all"
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-slate-300 mb-1">Due Time (Optional)</label>
+            <label className="block text-xs font-medium text-[#D7C8B8] mb-1">Due Time (Optional)</label>
             <div className="relative">
-              <Clock className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5" />
+              <Clock className="w-3.5 h-3.5 text-[#BCAAA4] absolute left-3 top-2.5" />
               <input
                 type="time"
                 value={dueTime}
                 onChange={(e) => setDueTime(e.target.value)}
-                className="w-full bg-[#070b14] border border-white/[0.03] shadow-neu-inset-sm focus:border-indigo-500/50 rounded-2xl pl-8 pr-3 py-2 text-xs text-slate-100 focus:outline-none transition-all"
+                className="w-full bg-[#17100D] border border-[#F5EBE0]/08 shadow-neu-inset-sm focus:border-[#D97706]/60 rounded-2xl pl-8 pr-3 py-2 text-xs text-[#F5EBE0] focus:outline-none transition-all"
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-slate-300 mb-1">
+            <label className="block text-xs font-medium text-[#D7C8B8] mb-1">
               Assessment Weight (%)
             </label>
             <div className="relative">
-              <Percent className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5" />
+              <Percent className="w-3.5 h-3.5 text-[#BCAAA4] absolute left-3 top-2.5" />
               <input
                 type="number"
                 min="0"
@@ -287,7 +287,7 @@ export const MilestoneModal: React.FC<MilestoneModalProps> = ({
                   const val = e.target.value === '' ? null : parseFloat(e.target.value);
                   setWeightPercent(isNaN(val as number) ? null : val);
                 }}
-                className="w-full bg-[#070b14] border border-white/[0.03] shadow-neu-inset-sm focus:border-indigo-500/50 rounded-2xl pl-8 pr-3 py-2 text-xs text-slate-100 focus:outline-none transition-all"
+                className="w-full bg-[#17100D] border border-[#F5EBE0]/08 shadow-neu-inset-sm focus:border-[#D97706]/60 rounded-2xl pl-8 pr-3 py-2 text-xs text-[#F5EBE0] focus:outline-none transition-all"
               />
             </div>
           </div>
@@ -295,7 +295,7 @@ export const MilestoneModal: React.FC<MilestoneModalProps> = ({
 
         {/* Description */}
         <div>
-          <label className="block text-xs font-medium text-slate-300 mb-1">
+          <label className="block text-xs font-medium text-[#D7C8B8] mb-1">
             Description or Objectives
           </label>
           <textarea
@@ -303,19 +303,19 @@ export const MilestoneModal: React.FC<MilestoneModalProps> = ({
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             placeholder="Topics covered, submission guidelines, or notes..."
-            className="w-full bg-[#070b14] border border-white/[0.03] shadow-neu-inset-sm focus:border-indigo-500/50 rounded-2xl px-3 py-2 text-xs text-slate-100 focus:outline-none transition-all resize-none"
+            className="w-full bg-[#17100D] border border-[#F5EBE0]/08 shadow-neu-inset-sm focus:border-[#D97706]/60 rounded-2xl px-3 py-2 text-xs text-[#F5EBE0] focus:outline-none transition-all resize-none"
           />
         </div>
 
         {/* Source syllabus excerpt if AI-extracted */}
         {milestoneToEdit?.sourceExcerpt && (
-          <div className="p-3 rounded-2xl bg-[#070b14] border border-white/[0.03] shadow-neu-inset-sm text-[11px] text-slate-300 flex items-start gap-2">
-            <FileText className="w-4 h-4 shrink-0 text-sky-400 mt-0.5" />
+          <div className="p-3 rounded-2xl bg-[#17100D] border border-[#F5EBE0]/08 shadow-neu-inset-sm text-[11px] text-[#D7C8B8] flex items-start gap-2">
+            <FileText className="w-4 h-4 shrink-0 text-[#D97706] mt-0.5" />
             <div>
-              <span className="font-semibold text-sky-400">Extracted from Syllabus: </span>
-              <span className="italic text-slate-200">"{milestoneToEdit.sourceExcerpt}"</span>
+              <span className="font-semibold text-[#D97706]">Extracted from Syllabus: </span>
+              <span className="italic text-[#F5EBE0]">"{milestoneToEdit.sourceExcerpt}"</span>
               {milestoneToEdit.sourcePage && (
-                <span className="text-slate-400 ml-1.5">(Page {milestoneToEdit.sourcePage})</span>
+                <span className="text-[#BCAAA4] ml-1.5">(Page {milestoneToEdit.sourcePage})</span>
               )}
             </div>
           </div>
@@ -329,7 +329,7 @@ export const MilestoneModal: React.FC<MilestoneModalProps> = ({
         )}
 
         {/* Actions */}
-        <div className="flex items-center justify-between pt-3 border-t border-slate-800/80">
+        <div className="flex items-center justify-between pt-3 border-t border-[#F5EBE0]/10">
           <div className="flex items-center gap-2">
             {milestoneToEdit && (
               <>
@@ -353,7 +353,7 @@ export const MilestoneModal: React.FC<MilestoneModalProps> = ({
                         onClick={() => setIsPlayModalOpen(true)}
                         title="Replay in practice mode (0 duplicate XP)"
                       >
-                        <RotateCcw className="w-3.5 h-3.5 mr-1 text-sky-400" />
+                        <RotateCcw className="w-3.5 h-3.5 mr-1 text-[#D97706]" />
                         <span>Replay</span>
                       </Button>
                       <Button
@@ -361,7 +361,7 @@ export const MilestoneModal: React.FC<MilestoneModalProps> = ({
                         variant="ghost"
                         size="sm"
                         onClick={handleToggleComplete}
-                        className="text-xs text-slate-300 hover:text-white"
+                        className="text-xs text-[#D7C8B8] hover:text-white"
                         title="Reopen quest"
                       >
                         Reopen

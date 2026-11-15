@@ -7,64 +7,10 @@ import { GameMode, GameQuestion, PuzzleData, QuestGameConfig } from '../types';
  * Conceptual, analytical, comprehensive topics -> quiz-battle)
  */
 export function selectIntelligentGameMode(
-  topicTitle: string,
-  description?: string
+  _topicTitle?: string,
+  _description?: string
 ): GameMode {
-  const text = `${topicTitle} ${description || ''}`.toLowerCase();
-
-  const puzzleKeywords = [
-    'step',
-    'algorithm',
-    'process',
-    'workflow',
-    'pipeline',
-    'lifecycle',
-    'order',
-    'sort',
-    'matching',
-    'hierarchy',
-    'procedure',
-    'methodology',
-    'cycle',
-    'phase',
-    'phases',
-    'binary search tree traversal',
-    'traversal steps',
-    'normalization',
-  ];
-
-  const survivalKeywords = [
-    'vocabulary',
-    'terminology',
-    'drill',
-    'syntax',
-    'operator',
-    'date',
-    'formula',
-    'naming convention',
-    'anatomy',
-    'pointer',
-    'memory',
-    'deadlock',
-    'concurrency',
-    'recursion',
-    'hazard',
-    'stack',
-    'queue',
-    'heap',
-    'quick',
-  ];
-
-  if (puzzleKeywords.some((k) => text.includes(k))) {
-    return 'puzzle-quest';
-  }
-
-  if (survivalKeywords.some((k) => text.includes(k))) {
-    return 'do-or-die';
-  }
-
-  // Default to quiz-battle for conceptual, analytical, or comprehensive topics
-  return 'quiz-battle';
+  return 'car-game';
 }
 
 /**
@@ -119,9 +65,7 @@ export function sanitizeGameConfig(config: QuestGameConfig): {
     ...config,
     topic: topic || 'Course Topic',
     topicTitle: topic || 'Course Topic',
-    gameMode: ['do-or-die', 'quiz-battle', 'puzzle-quest', 'boss-slayer'].includes(config.gameMode)
-      ? config.gameMode
-      : 'quiz-battle',
+    gameMode: 'car-game',
     difficulty: config.difficulty || 'easy',
     questions: [],
     puzzleData: config.puzzleData || null,
@@ -163,21 +107,7 @@ export function sanitizeGameConfig(config: QuestGameConfig): {
     });
   }
 
-  let puzzleData = config.puzzleData || null;
-  if (sanitized.gameMode === 'puzzle-quest' && (!puzzleData || (!puzzleData.pairs?.length && !puzzleData.steps?.length))) {
-    puzzleData = generateTopicGroundedPuzzle(sanitized.topic);
-  } else if (puzzleData?.pairs) {
-    puzzleData.pairs = puzzleData.pairs.map((p, idx) => ({
-      ...p,
-      id: p.id || `pair-${idx + 1}`,
-      left: (p.left || p.term || `Concept #${idx + 1}`).trim(),
-      right: (p.right || p.definition || `Definition #${idx + 1}`).trim(),
-      term: p.term || p.left,
-      definition: p.definition || p.right,
-    }));
-  }
-
-  sanitized.puzzleData = puzzleData;
+  sanitized.puzzleData = null;
 
   return {
     valid: errors.length === 0,
@@ -232,6 +162,58 @@ export function generateFallbackQuestions(topicTitle?: string, courseName?: stri
       correctAnswerIndex: 0,
       explanation: `Rigorous conceptual mastery and hands-on application ensure long-term retention and high exam performance.`,
       hint: `Active verification and conceptual understanding yield the best results.`,
+    },
+    {
+      id: crypto.randomUUID(),
+      question: `How does proper invariant verification prevent errors when working with ${cleanTitle}?`,
+      options: [
+        `By enforcing consistent preconditions and postconditions across all state transitions`,
+        `By suppressing runtime warnings without investigating underlying logic flaws`,
+        `By removing bounds checks to maximize unchecked processing speed`,
+        `By assuming concurrent processes execute in strict serial order without synchronization`,
+      ],
+      correctAnswerIndex: 0,
+      explanation: `State invariants and boundary checks guarantee that ${cleanTitle} remains in a valid, deterministic state throughout execution.`,
+      hint: `Look for systematic preconditions and postconditions that guard state integrity.`,
+    },
+    {
+      id: crypto.randomUUID(),
+      question: `Which indicator most reliably signals an architectural bottleneck in ${cleanTitle}?`,
+      options: [
+        `Asymptotic time or space complexity scaling unmanageably with input size`,
+        `High test suite coverage across edge cases and typical workflows`,
+        `Strict adherence to modular cohesion and loose coupling`,
+        `Deterministic and reproducible outputs across multiple executions`,
+      ],
+      correctAnswerIndex: 0,
+      explanation: `Poor asymptotic scaling indicates that an implementation of ${cleanTitle} will become unusable under heavy workloads.`,
+      hint: `Focus on time or space complexity that degrades under large input volumes.`,
+    },
+    {
+      id: crypto.randomUUID(),
+      question: `What distinguishes top-tier performance on examination assessments for ${cleanTitle}?`,
+      options: [
+        `Rigorous conceptual derivation, proof of correctness, and justification of trade-offs`,
+        `Attempting to memorize raw formulas without comprehending their derivation`,
+        `Submitting undocumented code with no verification of boundary edge cases`,
+        `Relying on arbitrary heuristics instead of established course theorems`,
+      ],
+      correctAnswerIndex: 0,
+      explanation: `Professors and grading rubrics reward rigorous reasoning, formal proofs, and deliberate justification of engineering trade-offs.`,
+      hint: `Academic evaluations prioritize clear proofs, mathematical rigor, and reasoned trade-offs.`,
+    },
+    {
+      id: crypto.randomUUID(),
+      question: `In a production or real-world implementation of ${cleanTitle}, what is a mandatory best practice?`,
+      options: [
+        `Validating all inputs, handling failure modes gracefully, and adhering to standard design patterns`,
+        `Disabling error logging to reduce compilation and runtime overhead`,
+        `Hardcoding configuration values directly into low-level execution logic`,
+        `Bypassing integration testing whenever deadlines are imminent`,
+      ],
+      correctAnswerIndex: 0,
+      explanation: `Production resilience requires defensive validation, comprehensive error recovery, and adherence to clean architectural principles.`,
+      hint: `Production-grade engineering mandates defensive validation and robust error recovery.`,
     },
   ];
 }
@@ -484,15 +466,10 @@ export function generateTopicGroundedPuzzle(topicTitle: string, _courseName?: st
 export function generateFallbackGameConfig(
   topicTitle: string,
   courseName?: string,
-  preferredMode?: GameMode
+  _preferredMode?: GameMode
 ): QuestGameConfig {
-  const mode = preferredMode || selectIntelligentGameMode(topicTitle);
+  const mode: GameMode = 'car-game';
   const questions = generateFallbackQuestions(topicTitle, courseName);
-
-  let puzzleData: PuzzleData | null = null;
-  if (mode === 'puzzle-quest') {
-    puzzleData = generateTopicGroundedPuzzle(topicTitle, courseName);
-  }
 
   return {
     questId: crypto.randomUUID(),
@@ -501,6 +478,5 @@ export function generateFallbackGameConfig(
     gameMode: mode,
     difficulty: 'easy',
     questions,
-    puzzleData,
   };
 }

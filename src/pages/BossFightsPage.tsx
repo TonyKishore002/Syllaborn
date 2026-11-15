@@ -60,50 +60,54 @@ export const BossFightsPage: React.FC = () => {
   }, [milestones]);
 
   return (
-    <div className="space-y-6 max-w-5xl mx-auto">
+    <div className="space-y-6 w-full mx-auto">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2">
-            <ShieldAlert className="w-6 h-6 text-rose-400" />
-            <h1 className="text-2xl sm:text-3xl font-fantasy font-black text-slate-100">
-              Boss Fights
+          <div className="flex items-center gap-2.5">
+            <ShieldAlert className="w-6 h-6 text-[#FF4655]" />
+            <h1 className="text-2xl sm:text-3xl font-gaming font-black text-[#F5EBE0] tracking-wide uppercase">
+              Raid Boss Encounters // First Strike
             </h1>
-            <span className="text-xs font-mono font-black px-3 py-0.5 rounded-full bg-[#070b14] text-rose-300 border border-rose-500/30 shadow-neu-inset-sm">
+            <span className="text-xs font-tech font-black px-3 py-0.5 rounded bg-[#140C0E] text-[#FF4655] border border-red-500/40 shadow-[0_0_12px_rgba(255,70,85,0.4)]">
               {bossAssessments.filter((b) => b.status === 'pending').length} Upcoming
             </span>
           </div>
-          <p className="text-xs text-slate-400 mt-1 font-medium">
-            Major examinations and high-stakes assessments represented as semester boss encounters.
+          <p className="text-xs text-[#BCAAA4] mt-1 font-tech">
+            // VALORANT FIRST STRIKE: High-stakes exams and finals visualized as massive raid bosses.
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
-          <Button
-            variant="danger"
-            size="sm"
+        <div className="flex items-center gap-2.5">
+          <button
+            type="button"
             onClick={() => handleLaunchArena(bossAssessments[0] || null, courses[0] || null)}
+            className="btn-valorant-primary text-xs py-2 px-4"
           >
-            <Crown className="w-4 h-4 mr-1.5 text-white" />
-            <span>Play Boss Slayer Arena</span>
-          </Button>
-          <Button variant="primary" size="sm" onClick={() => setIsUploadModalOpen(true)}>
-            <FileUp className="w-4 h-4 mr-1.5 text-white" />
+            <Crown className="w-4 h-4 mr-1 text-white" />
+            <span>PLAY BOSS SLAYER ARENA</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setIsUploadModalOpen(true)}
+            className="btn-valorant-outline text-xs py-2 px-3.5"
+          >
+            <FileUp className="w-4 h-4 mr-1 text-[#FF4655]" />
             <span>Upload Syllabus</span>
-          </Button>
+          </button>
         </div>
       </div>
 
-      {/* Plain English Game Mechanic Explanation */}
-      <div className="p-5 rounded-3xl bg-[#0E1322] border border-white/[0.04] shadow-neu-raised flex items-start gap-3">
-        <Sparkles className="w-5 h-5 text-indigo-400 shrink-0 mt-0.5" />
-        <div className="text-xs text-slate-300 leading-relaxed font-medium">
-          <span className="font-black text-indigo-300 block mb-0.5 font-fantasy uppercase tracking-wider">
-            How Boss Fights Work:
+      {/* Game Mechanic Banner */}
+      <div className="p-5 rounded-2xl bg-[#0F0A0C]/90 border border-red-500/25 flex items-start gap-3.5 border-l-4 border-l-[#FF4655]">
+        <Sparkles className="w-5 h-5 text-[#FF4655] shrink-0 mt-0.5" />
+        <div className="text-xs text-[#D7C8B8] leading-relaxed font-tech">
+          <span className="font-black text-[#FF4655] block mb-0.5 font-gaming uppercase tracking-wider text-sm">
+            // HOW BOSS BATTLES WORK:
           </span>
           "Complete your preparation quests to reduce the boss's HP."
-          Every regular study quest you complete weakens the boss before exam day.
-          Boss HP is based on the actual course grading weight from your syllabus.
+          Every regular study mission you conquer weakens the boss before exam day.
+          Boss HP directly reflects the grading weight percentage from your syllabus.
         </div>
       </div>
 
@@ -117,11 +121,11 @@ export const BossFightsPage: React.FC = () => {
           onAction={() => setIsUploadModalOpen(true)}
         />
       ) : bossAssessments.length === 0 ? (
-        <div className="p-12 text-center rounded-3xl bg-[#0E1322] border border-white/[0.04] shadow-neu-raised space-y-2">
-          <p className="text-slate-100 font-fantasy text-sm font-black">
+        <div className="p-12 text-center rounded-2xl bg-[#0F0A0C] border border-red-500/20 space-y-2">
+          <p className="text-[#F5EBE0] font-gaming text-base font-bold uppercase">
             No Boss Fights Scheduled Yet!
           </p>
-          <p className="text-xs text-slate-400 max-w-md mx-auto font-medium">
+          <p className="text-xs text-[#BCAAA4] max-w-md mx-auto font-tech">
             Your uploaded courses don't have midterms or finals scheduled yet. When exams are added or detected in your syllabi, they will appear here with custom health bars.
           </p>
         </div>
@@ -149,26 +153,24 @@ export const BossFightsPage: React.FC = () => {
             const prepPercent = Math.round(prepRatio * 100);
 
             return (
-              <Card
+              <div
                 key={boss.id}
-                className={`p-6 rounded-3xl border border-white/[0.04] shadow-neu-raised hover:shadow-neu-raised-lg transition-all space-y-4 ${
-                  isDefeated
-                    ? 'bg-[#0E1322] opacity-80'
-                    : 'bg-[#0E1322]'
+                className={`p-6 rounded-2xl bg-[#0F0A0C]/90 border border-red-500/25 hover:border-[#FF4655] space-y-4 shadow-xl transition-all ${
+                  isDefeated ? 'opacity-80' : ''
                 }`}
               >
                 {/* Boss Header */}
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex items-center gap-3.5">
-                    {/* Circular Neumorphic Dial for Boss Avatar with outer sunken moat */}
-                    <div className="w-16 h-16 rounded-full neu-dial-moat p-1 flex items-center justify-center shrink-0">
+                    {/* Boss Avatar Dial */}
+                    <div className="w-16 h-16 rounded-xl bg-[#180A0D] border border-red-500/40 p-1 flex items-center justify-center shrink-0 shadow-[0_0_15px_rgba(255,70,85,0.3)]">
                       <div
-                        className={`w-full h-full rounded-full neu-dial shadow-neu-raised flex items-center justify-center text-2xl border ${
+                        className={`w-full h-full rounded-lg bg-[#0B0608] flex items-center justify-center text-2xl border ${
                           isDefeated
-                            ? 'border-sky-400/40 text-sky-200'
+                            ? 'border-emerald-500/40 text-emerald-200'
                             : isFinal
-                            ? 'border-rose-400/40 text-rose-200'
-                            : 'border-white/[0.12] text-amber-200'
+                            ? 'border-red-500 text-red-200 shadow-[0_0_15px_rgba(255,70,85,0.7)]'
+                            : 'border-[#FF4655]/40 text-[#FF4655]'
                         }`}
                       >
                         {isDefeated ? '🏆' : isFinal ? '👑' : '🐉'}
@@ -176,53 +178,57 @@ export const BossFightsPage: React.FC = () => {
                     </div>
 
                     <div>
-                      <div className="flex items-center gap-2 mb-0.5">
+                      <div className="flex items-center gap-2 mb-0.5 flex-wrap">
                         <span
-                          className="w-2.5 h-2.5 rounded-full shrink-0 border border-white/20 shadow-neu-raised-sm"
-                          style={{ backgroundColor: course?.color || '#6366f1' }}
+                          className="w-2.5 h-2.5 rounded-full shrink-0 border border-white/20"
+                          style={{ backgroundColor: course?.color || '#FF4655' }}
                         />
-                        <span className="text-[11px] font-mono font-bold text-slate-300">
-                          {course?.courseCode || 'COURSE'}
+                        <span className="text-[11px] font-tech font-bold text-[#FF4655]">
+                          {course?.courseCode || 'SECTOR'}
                         </span>
                         <span
-                          className={`text-[9px] uppercase font-black px-2 py-0.5 rounded-full border ${
+                          className={`text-[9px] uppercase font-tech font-bold px-2 py-0.5 rounded border ${
                             isFinal
-                              ? 'bg-rose-500/15 text-rose-300 border-rose-500/30 shadow-neu-inset-sm'
-                              : 'bg-indigo-500/15 text-indigo-300 border-indigo-500/30 shadow-neu-inset-sm'
+                              ? 'bg-rose-500/20 text-rose-300 border-rose-500/40'
+                              : 'bg-amber-500/15 text-amber-300 border-amber-500/30'
                           }`}
                         >
                           {isFinal ? 'Final Raid Boss' : 'Major Exam Boss'}
                         </span>
                       </div>
 
-                      <h3 className="font-fantasy font-black text-base text-slate-100">
+                      <h3 className="font-gaming font-bold text-base text-[#F5EBE0]">
                         {boss.title}
                       </h3>
                     </div>
                   </div>
 
-                  <Badge variant={isDefeated ? 'emerald' : boss.dueDate ? 'purple' : 'slate'}>
+                  <span className={`px-2.5 py-0.5 rounded text-[10px] font-tech font-bold uppercase border ${
+                    isDefeated
+                      ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
+                      : 'bg-rose-500/20 text-rose-300 border-rose-500/40'
+                  }`}>
                     {isDefeated ? 'Defeated' : boss.dueDate ? boss.dueDate : 'Date TBA'}
-                  </Badge>
+                  </span>
                 </div>
 
                 {/* Course Name */}
-                <p className="text-xs text-sky-400 font-bold font-mono">
-                  Course: {course?.courseName || 'University Course'}
+                <p className="text-xs text-[#FF4655] font-tech font-bold">
+                  Sector: {course?.courseName || 'University Course'}
                 </p>
 
-                {/* Health Bar Section - Sunken Inset Track */}
-                <div className="space-y-2 p-4 rounded-2xl bg-[#060810] border border-white/[0.04] shadow-neu-inset">
+                {/* Health Bar Section */}
+                <div className="space-y-2 p-4 rounded-xl bg-[#140C0E] border border-white/08">
                   <div className="flex justify-between items-baseline text-xs">
-                    <span className="font-fantasy font-black flex items-center gap-1.5 text-rose-400">
+                    <span className="font-gaming font-black flex items-center gap-1.5 text-rose-400">
                       <Heart className="w-3.5 h-3.5 text-rose-400 fill-rose-400" />
                       <span>Boss Health:</span>
-                      <span className="font-mono text-slate-100 font-black">
+                      <span className="font-tech text-[#F5EBE0] font-black">
                         {currentHp} / {maxHp} HP
                       </span>
                     </span>
 
-                    <span className="font-mono text-[11px] text-sky-400 font-black">
+                    <span className="font-tech text-[11px] text-[#FF4655] font-black">
                       Preparation: {prepPercent}%
                     </span>
                   </div>
@@ -234,7 +240,7 @@ export const BossFightsPage: React.FC = () => {
                     variant="boss_hp"
                   />
 
-                  <div className="flex justify-between items-center text-[10px] text-slate-300 font-mono font-bold pt-0.5">
+                  <div className="flex justify-between items-center text-[10px] text-[#D7C8B8] font-tech font-bold pt-0.5">
                     <span>
                       {hasWeight
                         ? `Grading Weight: ${boss.weightPercent}% of course`
@@ -247,35 +253,35 @@ export const BossFightsPage: React.FC = () => {
                 </div>
 
                 {/* Bottom Actions */}
-                <div className="flex flex-wrap items-center justify-between gap-2 pt-2.5 border-t border-white/[0.04]">
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-2.5 border-t border-white/10">
                   <button
                     type="button"
                     onClick={() => handleLaunchArena(boss, course || null)}
-                    className="flex items-center gap-1.5 px-4 py-2 rounded-2xl bg-gradient-to-r from-[#5357c8] to-[#b8384f] hover:from-[#5c61d6] hover:to-[#c73f57] text-white font-fantasy font-black text-xs border border-indigo-400/25 shadow-neu-raised-sm hover:shadow-neu-raised active:shadow-neu-inset-sm transition-all active:translate-y-0.5"
+                    className="px-4 py-2 rounded-lg bg-[#FF4655] hover:bg-[#FF5E6D] text-white font-gaming font-black text-xs uppercase tracking-wider shadow-[0_0_14px_rgba(255,70,85,0.6)] transition-all flex items-center gap-1.5 active:scale-95"
                   >
                     <Gamepad2 className="w-3.5 h-3.5 text-white" />
-                    <span>{isDefeated ? "Replay Boss Slayer Arena" : "Fight in Boss Slayer Arena"}</span>
+                    <span>{isDefeated ? "Replay Boss Arena" : "Fight in Boss Slayer Arena"}</span>
                   </button>
 
                   <div className="flex items-center gap-2">
-                    <Button
-                      variant="secondary"
-                      size="sm"
+                    <button
+                      type="button"
+                      className="px-3 py-1.5 rounded-lg border border-white/15 bg-white/5 hover:border-[#FF4655] text-[#F5EBE0] text-xs font-tech font-bold transition-all flex items-center gap-1"
                       onClick={() => navigate('/quests')}
                     >
-                      <Swords className="w-3.5 h-3.5 mr-1 text-sky-400" />
+                      <Swords className="w-3.5 h-3.5 text-[#FF4655]" />
                       <span>Prep Quests</span>
-                    </Button>
+                    </button>
 
                     {isDefeated && (
-                      <span className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-fantasy font-black bg-[#070b14] text-emerald-300 border border-emerald-500/30 shadow-neu-inset-sm">
+                      <span className="flex items-center gap-1.5 px-3 py-1 rounded text-xs font-tech font-black bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
                         <CheckCircle2 className="w-3.5 h-3.5" />
                         <span>Defeated ✓</span>
                       </span>
                     )}
                   </div>
                 </div>
-              </Card>
+              </div>
             );
           })}
         </div>

@@ -50,7 +50,7 @@ describe('End-to-End Academic Game Quest Lifecycle', () => {
     storage.reset();
   });
 
-  it('Scenario: Upload syllabus text -> Generate topic quests -> Play Do-or-Die -> Fail & Retry -> Win -> Verify Idempotent XP & Persistence', () => {
+  it('Scenario: Upload syllabus text -> Generate topic quests -> Play Car Game -> Fail & Retry -> Win -> Verify Idempotent XP & Persistence', () => {
     // 1. Course Setup
     const course: Course = {
       id: 'course-cs106b',
@@ -65,7 +65,7 @@ describe('End-to-End Academic Game Quest Lifecycle', () => {
     // 2. Syllabus-grounded Topic Quest Setup
     const topicTitle = 'Linked Lists and Pointer Manipulation';
     const gameMode = selectIntelligentGameMode(topicTitle);
-    expect(gameMode).toBe('do-or-die');
+    expect(gameMode).toBe('car-game');
 
     const gameQuestions = [
       {
@@ -160,7 +160,7 @@ describe('End-to-End Academic Game Quest Lifecycle', () => {
 
     // 5. Game Victory: Complete the quest
     const result = storage.completeQuestWithGame('quest-linked-lists', 'topic', {
-      gameMode: 'do-or-die',
+      gameMode: 'car-game',
       score: 110,
     });
 
@@ -181,7 +181,7 @@ describe('End-to-End Academic Game Quest Lifecycle', () => {
 
     // 8. Replay Quest (Practice Mode)
     const replayResult = storage.completeQuestWithGame('quest-linked-lists', 'topic', {
-      gameMode: 'do-or-die',
+      gameMode: 'car-game',
       score: 150,
     });
 
@@ -222,7 +222,7 @@ describe('End-to-End Academic Game Quest Lifecycle', () => {
         questId: 'exam-os-midterm',
         topic: 'Process Scheduling, Deadlocks, & Virtual Memory',
         topicTitle: 'Process Scheduling, Deadlocks, & Virtual Memory',
-        gameMode: 'quiz-battle',
+        gameMode: 'car-game',
         difficulty: 'hard',
         questions: [
           {
@@ -248,13 +248,13 @@ describe('End-to-End Academic Game Quest Lifecycle', () => {
     // Boss HP calculation verification
     expect(bossMilestone.bossHp).toBe(250);
 
-    // Quiz Battle: Correct answer damages monster
+    // Boss combat: Correct answer damages monster
     const q = bossMilestone.gameConfig!.questions[0];
     expect(q.correctAnswerIndex).toBe(2);
 
     // Defeating boss awards XP
     const victory = storage.completeQuestWithGame('exam-os-midterm', 'milestone', {
-      gameMode: 'quiz-battle',
+      gameMode: 'car-game',
       score: 250,
     });
 
@@ -266,24 +266,20 @@ describe('End-to-End Academic Game Quest Lifecycle', () => {
     expect(updatedBoss?.status).toBe('completed');
   });
 
-  it('Scenario: Puzzle Quest Mode validation and step/matching generation', () => {
+  it('Scenario: Car Game fallback configuration generation', () => {
     const config = generateFallbackGameConfig(
       'Bubble Sort Algorithm Steps',
       'Algorithms',
-      'puzzle-quest'
+      'car-game'
     );
 
-    expect(config.gameMode).toBe('puzzle-quest');
-    expect(config.puzzleData).toBeDefined();
-    expect(config.puzzleData?.type).toBe('concept-matching');
-    expect(config.puzzleData?.pairs?.length).toBeGreaterThanOrEqual(3);
-    expect(config.puzzleData?.steps?.length).toBeGreaterThanOrEqual(3);
-    expect(config.puzzleData?.orderedSteps?.length).toBe(config.puzzleData?.steps?.length);
+    expect(config.gameMode).toBe('car-game');
+    expect(config.questions.length).toBeGreaterThanOrEqual(3);
   });
 
   it('Scenario: Input validation and schema error resilience', () => {
     // 1. Empty topic rejection
-    expect(validateGameConfig({ topic: '', questions: [], gameMode: 'quiz-battle' })).toBe(false);
+    expect(validateGameConfig({ topic: '', questions: [], gameMode: 'car-game' })).toBe(false);
 
     // 2. Out of range correctAnswerIndex rejection
     expect(
@@ -297,7 +293,7 @@ describe('End-to-End Academic Game Quest Lifecycle', () => {
             correctAnswerIndex: 99, // out of range!
           },
         ],
-        gameMode: 'quiz-battle',
+        gameMode: 'car-game',
       })
     ).toBe(false);
 
@@ -314,9 +310,88 @@ describe('End-to-End Academic Game Quest Lifecycle', () => {
           hint: '',
         },
       ],
-      gameMode: 'quiz-battle',
+      gameMode: 'car-game',
     });
 
     expect(sanitized.sanitizedConfig.questions[0].correctAnswerIndex).toBe(0);
+  });
+
+  it('Scenario: Neon Circuit Car Game Mode and Knowledge Portal Clearing', () => {
+    const course: Course = {
+      id: 'course-networks',
+      courseName: 'Computer Networks & Concurrency',
+      courseCode: 'CS-168',
+      color: '#06b6d4',
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    };
+    storage.saveCourse(course);
+
+    const topicTitle = 'TCP Congestion Control and Packet Flow';
+    const gameConfig: QuestGameConfig = {
+      questId: 'quest-tcp-flow',
+      topic: topicTitle,
+      topicTitle,
+      gameMode: 'car-game',
+      difficulty: 'medium',
+      questions: [
+        {
+          id: 'q-tcp-1',
+          question: 'What triggers Slow Start in TCP Tahoe/Reno?',
+          options: [
+            'Receiving duplicate ACKs or a retransmission timeout (RTO)',
+            'The client disconnecting voluntarily',
+            'Router CPU utilization exceeding 90%',
+            'A random jitter timer',
+          ],
+          correctAnswerIndex: 0,
+          explanation: 'Packet drops signaled by timeout (RTO) or 3 duplicate ACKs cause TCP to reset cwnd and enter slow start/recovery.',
+          hint: 'Think about loss detection mechanisms in TCP.',
+        },
+      ],
+    };
+
+    expect(validateGameConfig(gameConfig)).toBe(true);
+
+    const topicQuest: CourseTopic = {
+      id: 'quest-tcp-flow',
+      unitId: 'unit-transport',
+      courseId: course.id,
+      title: topicTitle,
+      questTitle: 'The Midnight Packet Highway',
+      description: 'Race past congested nodes and crack the flow control portal.',
+      xpReward: 80,
+      status: 'pending',
+      gameConfig,
+    };
+
+    const unit: CourseUnit = {
+      id: 'unit-transport',
+      courseId: course.id,
+      unitNumber: 2,
+      title: 'Transport Layer Protocols',
+      locationName: 'Fiber Optic Highway',
+      topics: [topicQuest],
+    };
+    storage.saveUnits([unit]);
+
+    // Complete the quest via car-game
+    const result = storage.completeQuestWithGame('quest-tcp-flow', 'topic', {
+      gameMode: 'car-game',
+      score: 180,
+    });
+
+    expect(result).not.toBeNull();
+    expect(result?.alreadyCompleted).toBe(false);
+    expect(result?.xpAwarded).toBe(80);
+    expect(storage.getProfile().totalXp).toBe(80);
+
+    // Replay should be idempotent
+    const replay = storage.completeQuestWithGame('quest-tcp-flow', 'topic', {
+      gameMode: 'car-game',
+      score: 220,
+    });
+    expect(replay?.alreadyCompleted).toBe(true);
+    expect(replay?.xpAwarded).toBe(0);
   });
 });

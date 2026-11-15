@@ -324,7 +324,7 @@ export const SyllabusUploadModal: React.FC<SyllabusUploadModalProps> = ({
         const fallbackConfig = generateFallbackGameConfig(
           'Foundations & Core Principles',
           cName,
-          'do-or-die'
+          'car-game'
         );
         parsedUnits = [
           {
@@ -483,7 +483,7 @@ export const SyllabusUploadModal: React.FC<SyllabusUploadModalProps> = ({
         gameConfig: {
           questId: m.id,
           topic: m.title,
-          gameMode: 'do-or-die',
+          gameMode: 'car-game',
           difficulty: 'hard',
           questions:
             m.questions && m.questions.length > 0
@@ -547,7 +547,7 @@ export const SyllabusUploadModal: React.FC<SyllabusUploadModalProps> = ({
     const gameConfig = generateFallbackGameConfig(
       manualQuestTitle.trim(),
       manualCourseName.trim(),
-      'do-or-die'
+      'car-game'
     );
 
     const unit: CourseUnit = {
@@ -578,7 +578,7 @@ export const SyllabusUploadModal: React.FC<SyllabusUploadModalProps> = ({
       const bossConfig = generateFallbackGameConfig(
         manualAssessmentName.trim(),
         manualCourseName.trim(),
-        'do-or-die'
+        'car-game'
       );
 
       const milestone: Milestone = {
@@ -627,18 +627,18 @@ export const SyllabusUploadModal: React.FC<SyllabusUploadModalProps> = ({
       }}
       title={
         <div className="flex items-center gap-2">
-          <Sparkles className="w-5 h-5 text-indigo-400" />
+          <Sparkles className="w-5 h-5 text-[#D97706]" />
           <span>Syllabus Quest &amp; Game Forge</span>
         </div>
       }
-      description="Upload your syllabus to generate real, playable mini-games (Do-or-Die, Quiz Battle, Puzzle Quest) directly from your course curriculum."
+      description="Upload your syllabus to generate real, playable mini-games directly from your course curriculum."
       maxWidth="3xl"
     >
       {/* Dynamic Professor Panic Commentary */}
-      <div className="p-4 rounded-3xl bg-[#070b14] border border-white/[0.03] shadow-neu-inset-sm flex items-start gap-3.5 mb-4">
+      <div className="p-4 rounded-3xl bg-[#17100D] border border-[#F5EBE0]/08 shadow-neu-inset-sm flex items-start gap-3.5 mb-4">
         <span className="text-xl shrink-0 mt-0.5">🧙‍♂️</span>
-        <div className="text-xs text-slate-200 leading-relaxed">
-          <span className="font-bold text-sky-400 block text-[11px] uppercase tracking-wider mb-0.5">
+        <div className="text-xs text-[#F5EBE0] leading-relaxed">
+          <span className="font-bold text-[#D97706] block text-[11px] uppercase tracking-wider mb-0.5">
             Professor Panic:
           </span>
           {stage === 'upload' &&
@@ -689,16 +689,16 @@ export const SyllabusUploadModal: React.FC<SyllabusUploadModalProps> = ({
               if (file) processSelectedFile(file);
             }}
             onClick={() => fileInputRef.current?.click()}
-            className="border border-dashed border-white/10 hover:border-indigo-500/50 rounded-3xl p-8 sm:p-12 text-center bg-[#070b14] hover:bg-[#0a0f1d] shadow-neu-inset transition-all cursor-pointer group"
+            className="border border-dashed border-white/10 hover:border-[#D97706]/50 rounded-3xl p-8 sm:p-12 text-center bg-[#17100D] hover:bg-[#0a0f1d] shadow-neu-inset transition-all cursor-pointer group"
           >
-            <div className="w-16 h-16 rounded-full neu-dial text-indigo-400 border border-white/[0.06] shadow-neu-raised flex items-center justify-center mx-auto mb-4 group-hover:scale-105 transition-all">
+            <div className="w-16 h-16 rounded-full neu-dial text-[#D97706] border border-white/[0.06] shadow-neu-raised flex items-center justify-center mx-auto mb-4 group-hover:scale-105 transition-all">
               <FileUp className="w-7 h-7" />
             </div>
             <h4 className="text-base font-bold text-white mb-1">
               Select or Drop Your Syllabus PDF
             </h4>
-            <p className="text-xs text-slate-400 max-w-sm mx-auto mb-4">
-              Your syllabus automatically generates real playable mini-games: Do-or-Die survival hurdles, Quiz Battles, and Puzzle Quests.
+            <p className="text-xs text-[#BCAAA4] max-w-sm mx-auto mb-4">
+              Your syllabus automatically generates real playable mini-games integrated with syllabus questions.
             </p>
             <Button
               size="sm"
@@ -713,12 +713,12 @@ export const SyllabusUploadModal: React.FC<SyllabusUploadModalProps> = ({
             </Button>
           </div>
 
-          <div className="flex items-center justify-between text-xs text-slate-400 pt-2">
+          <div className="flex items-center justify-between text-xs text-[#BCAAA4] pt-2">
             <span>Don't have a PDF right now?</span>
             <button
               type="button"
               onClick={() => setStage('manual_fallback')}
-              className="text-sky-400 hover:text-sky-300 font-semibold flex items-center gap-1 transition-colors"
+              className="text-[#D97706] hover:text-[#D97706] font-semibold flex items-center gap-1 transition-colors"
             >
               <span>Create Course &amp; Quests Manually</span>
               <ArrowRight className="w-3.5 h-3.5" />
@@ -754,13 +754,13 @@ export const SyllabusUploadModal: React.FC<SyllabusUploadModalProps> = ({
             <h4 className="font-bold text-lg text-white">
               Forging Playable Games from Syllabus...
             </h4>
-            <p className="text-xs text-slate-400">
+            <p className="text-xs text-[#BCAAA4]">
               Target preparation time: under 10 minutes (usually ready in seconds!)
             </p>
           </div>
 
           {/* Pipeline Visual Stepper */}
-          <div className="p-5 rounded-3xl bg-[#070b14] border border-white/[0.03] shadow-neu-inset space-y-2.5">
+          <div className="p-5 rounded-3xl bg-[#17100D] border border-[#F5EBE0]/08 shadow-neu-inset space-y-2.5">
             {PIPELINE_STAGES.map((s, idx) => {
               const currentStepIdx = PIPELINE_STAGES.findIndex((st) => st.key === pipelineStep);
               const isPast = idx < currentStepIdx;
@@ -771,20 +771,20 @@ export const SyllabusUploadModal: React.FC<SyllabusUploadModalProps> = ({
                   key={s.key}
                   className={`flex items-center justify-between p-3 rounded-2xl border transition-all ${
                     isCurrent
-                      ? 'bg-[#0E1322] border-indigo-500/40 text-white shadow-neu-raised-sm'
+                      ? 'bg-[#2F231D] border-[#D97706]/40 text-white shadow-neu-raised-sm'
                       : isPast
-                      ? 'bg-[#0E1322]/50 border-white/[0.03] text-sky-400 shadow-neu-inset-sm'
-                      : 'bg-[#070b14] border-transparent text-slate-500'
+                      ? 'bg-[#2F231D]/50 border-[#F5EBE0]/08 text-[#D97706] shadow-neu-inset-sm'
+                      : 'bg-[#17100D] border-transparent text-slate-500'
                   }`}
                 >
                   <div className="flex items-center gap-3">
                     <div
                       className={`w-7 h-7 rounded-full flex items-center justify-center font-mono text-xs font-bold border ${
                         isPast
-                          ? 'bg-sky-500/15 text-sky-400 border-sky-500/30 shadow-neu-inset-sm'
+                          ? 'bg-[#2A1D16] text-[#D97706] border-[#D97706]/40 shadow-neu-inset-sm'
                           : isCurrent
-                          ? 'neu-dial text-white border-indigo-400/40 shadow-neu-raised-sm'
-                          : 'bg-[#0E1322] text-slate-500 border-white/[0.04]'
+                          ? 'neu-dial text-white border-[#D97706]/40 shadow-neu-raised-sm'
+                          : 'bg-[#2F231D] text-slate-500 border-[#F5EBE0]/10'
                       }`}
                     >
                       {isPast ? '✓' : idx + 1}
@@ -793,7 +793,7 @@ export const SyllabusUploadModal: React.FC<SyllabusUploadModalProps> = ({
                       <span className={`text-xs font-bold block ${isCurrent ? 'text-white' : ''}`}>
                         {s.label}
                       </span>
-                      <span className="text-[10px] text-slate-400">
+                      <span className="text-[10px] text-[#BCAAA4]">
                         {s.key === 'extracting_content' && extractionProgress > 0
                           ? `${s.desc} (${extractionProgress}%)`
                           : s.desc}
@@ -802,12 +802,12 @@ export const SyllabusUploadModal: React.FC<SyllabusUploadModalProps> = ({
                   </div>
 
                   {isCurrent && (
-                    <span className="text-[10px] font-mono text-indigo-400 animate-pulse font-semibold">
+                    <span className="text-[10px] font-mono text-[#D97706] animate-pulse font-semibold">
                       Processing...
                     </span>
                   )}
                   {isPast && (
-                    <span className="text-[10px] font-mono text-sky-400 font-semibold">
+                    <span className="text-[10px] font-mono text-[#D97706] font-semibold">
                       Completed
                     </span>
                   )}
@@ -858,7 +858,7 @@ export const SyllabusUploadModal: React.FC<SyllabusUploadModalProps> = ({
         <div className="space-y-4 max-h-[70vh] overflow-y-auto pr-1">
           {/* Duplicate Course Warning */}
           {isDuplicateCourse && (
-            <div className="p-3.5 rounded-2xl bg-amber-950/25 border border-amber-800/40 text-amber-200 text-xs flex items-center gap-2 shadow-neu-inset-sm">
+            <div className="p-3.5 rounded-2xl bg-amber-950/25 border border-amber-800/40 text-[#F5EBE0] text-xs flex items-center gap-2 shadow-neu-inset-sm">
               <AlertTriangle className="w-4 h-4 shrink-0 text-amber-400" />
               <span>
                 A course with this code or title already exists in your semester. Starting will update this course realm.
@@ -867,34 +867,34 @@ export const SyllabusUploadModal: React.FC<SyllabusUploadModalProps> = ({
           )}
 
           {/* Course Name & Region */}
-          <div className="p-5 rounded-3xl bg-[#0E1322] border border-white/[0.04] shadow-neu-raised space-y-3">
+          <div className="p-5 rounded-3xl bg-[#2F231D] border border-[#F5EBE0]/10 shadow-neu-raised space-y-3">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block text-[11px] font-medium text-slate-300 mb-1">
+                <label className="block text-[11px] font-medium text-[#D7C8B8] mb-1">
                   Course Title
                 </label>
                 <input
                   type="text"
                   value={reviewCourseName}
                   onChange={(e) => setReviewCourseName(e.target.value)}
-                  className="w-full bg-[#070b14] border border-white/[0.03] shadow-neu-inset-sm rounded-2xl px-3 py-2 text-xs text-slate-100 focus:outline-none focus:border-indigo-500/50 transition-all"
+                  className="w-full bg-[#17100D] border border-[#F5EBE0]/08 shadow-neu-inset-sm rounded-2xl px-3 py-2 text-xs text-[#F5EBE0] focus:outline-none focus:border-[#D97706]/60 transition-all"
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-medium text-slate-300 mb-1">
+                <label className="block text-[11px] font-medium text-[#D7C8B8] mb-1">
                   Course Code
                 </label>
                 <input
                   type="text"
                   value={reviewCourseCode}
                   onChange={(e) => setReviewCourseCode(e.target.value)}
-                  className="w-full bg-[#070b14] border border-white/[0.03] shadow-neu-inset-sm rounded-2xl px-3 py-2 text-xs text-slate-100 focus:outline-none focus:border-indigo-500/50 transition-all uppercase"
+                  className="w-full bg-[#17100D] border border-[#F5EBE0]/08 shadow-neu-inset-sm rounded-2xl px-3 py-2 text-xs text-[#F5EBE0] focus:outline-none focus:border-[#D97706]/60 transition-all uppercase"
                 />
               </div>
             </div>
 
             {pageCount > 0 && (
-              <div className="pt-2 border-t border-white/[0.04] flex items-center justify-between text-[11px] text-slate-400 font-mono">
+              <div className="pt-2 border-t border-[#F5EBE0]/10 flex items-center justify-between text-[11px] text-[#BCAAA4] font-mono">
                 <span>Source: {selectedFile?.name || 'Uploaded Syllabus'}</span>
                 <span>{pageCount} page{pageCount > 1 ? 's' : ''} ({wordCount.toLocaleString()} words)</span>
               </div>
@@ -904,7 +904,7 @@ export const SyllabusUploadModal: React.FC<SyllabusUploadModalProps> = ({
           {/* Generated Playable Quests Summary */}
           <div className="space-y-2">
             <h4 className="text-xs font-bold text-white flex items-center gap-1.5">
-              <Gamepad2 className="w-4 h-4 text-sky-400" />
+              <Gamepad2 className="w-4 h-4 text-[#D97706]" />
               <span>
                 Generated Playable Quests ({reviewUnits.reduce((acc, u) => acc + u.topics.length, 0)} Quests)
               </span>
@@ -914,11 +914,11 @@ export const SyllabusUploadModal: React.FC<SyllabusUploadModalProps> = ({
               {reviewUnits.map((u) => (
                 <div
                   key={u.id}
-                  className="p-3.5 rounded-2xl bg-[#0E1322] border border-white/[0.04] shadow-neu-raised-sm space-y-2"
+                  className="p-3.5 rounded-2xl bg-[#2F231D] border border-[#F5EBE0]/10 shadow-neu-raised-sm space-y-2"
                 >
-                  <div className="flex justify-between items-center text-xs font-bold text-indigo-300">
+                  <div className="flex justify-between items-center text-xs font-bold text-[#D97706]">
                     <span>{u.title}</span>
-                    <span className="text-[10px] text-slate-400 font-mono">
+                    <span className="text-[10px] text-[#BCAAA4] font-mono">
                       {u.topics.length} Playable Quests
                     </span>
                   </div>
@@ -927,25 +927,17 @@ export const SyllabusUploadModal: React.FC<SyllabusUploadModalProps> = ({
                     {u.topics.map((t) => (
                       <div
                         key={t.id}
-                        className="text-[11px] text-slate-200 bg-[#070b14] p-2.5 rounded-xl border border-white/[0.03] shadow-neu-inset-sm flex items-center justify-between gap-2"
+                        className="text-[11px] text-[#F5EBE0] bg-[#17100D] p-2.5 rounded-xl border border-[#F5EBE0]/08 shadow-neu-inset-sm flex items-center justify-between gap-2"
                       >
                         <div className="flex items-center gap-2 truncate">
-                          <span
-                            className={`text-[9px] uppercase font-bold px-2 py-0.5 rounded-full border ${
-                              t.game_mode === 'do-or-die'
-                                ? 'bg-rose-500/15 text-rose-400 border-rose-500/30'
-                                : t.game_mode === 'puzzle-quest'
-                                ? 'bg-sky-500/15 text-sky-400 border-sky-500/30'
-                                : 'bg-indigo-500/15 text-indigo-300 border-indigo-500/30'
-                            }`}
-                          >
+                          <span className="text-[9px] uppercase font-bold px-2 py-0.5 rounded-full border bg-[#2A1D16] text-[#D97706] border-[#D97706]/40">
                             {t.game_mode}
                           </span>
                           <span className="truncate">{t.quest_title || t.title}</span>
                         </div>
 
                         <div className="flex items-center gap-2 shrink-0">
-                          <span className="text-[10px] text-slate-400 font-mono">
+                          <span className="text-[10px] text-[#BCAAA4] font-mono">
                             {t.questions.length} Questions
                           </span>
                           <span className="text-emerald-400 font-mono text-[10px] font-bold">
@@ -971,17 +963,17 @@ export const SyllabusUploadModal: React.FC<SyllabusUploadModalProps> = ({
               {reviewMilestones.map((m) => (
                 <div
                   key={m.id}
-                  className="p-3 rounded-2xl bg-[#070b14] border border-white/[0.03] shadow-neu-inset-sm flex items-center justify-between text-xs"
+                  className="p-3 rounded-2xl bg-[#17100D] border border-[#F5EBE0]/08 shadow-neu-inset-sm flex items-center justify-between text-xs"
                 >
                   <div className="min-w-0">
-                    <span className="font-bold text-slate-100 block truncate">{m.title}</span>
-                    <span className="text-[10px] text-slate-400">
+                    <span className="font-bold text-[#F5EBE0] block truncate">{m.title}</span>
+                    <span className="text-[10px] text-[#BCAAA4]">
                       {m.due_date ? `Due: ${m.due_date}` : 'Date TBA'} •{' '}
                       {m.weight_percent ? `Weight: ${m.weight_percent}%` : 'Standard Exam Scale'}
                     </span>
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
-                    <span className="text-[10px] font-mono text-sky-400 font-semibold">
+                    <span className="text-[10px] font-mono text-[#D97706] font-semibold">
                       {m.questions?.length || 4} Boss Challenges
                     </span>
                     <span className="font-mono text-rose-400 font-bold">
@@ -994,7 +986,7 @@ export const SyllabusUploadModal: React.FC<SyllabusUploadModalProps> = ({
           </div>
 
           {/* Action Footer */}
-          <div className="pt-3 border-t border-white/[0.04] flex items-center justify-between gap-3">
+          <div className="pt-3 border-t border-[#F5EBE0]/10 flex items-center justify-between gap-3">
             <Button variant="ghost" size="sm" onClick={() => setStage('upload')}>
               Cancel
             </Button>
@@ -1002,7 +994,7 @@ export const SyllabusUploadModal: React.FC<SyllabusUploadModalProps> = ({
             <button
               type="button"
               onClick={handleStartMyAdventure}
-              className="flex items-center gap-2 px-6 py-2.5 rounded-2xl bg-gradient-to-r from-indigo-600 to-indigo-500 hover:from-indigo-500 hover:to-indigo-400 text-white font-bold text-sm shadow-neu-raised hover:shadow-neu-raised-lg active:shadow-neu-inset active:translate-y-0.5 transition-all group"
+              className="flex items-center gap-2 px-6 py-2.5 rounded-2xl bg-gradient-to-r from-[#D97706] to-[#B45309] hover:from-[#EA580C] hover:to-[#B45309] text-white font-bold text-sm shadow-neu-raised hover:shadow-neu-raised-lg active:shadow-neu-inset active:translate-y-0.5 transition-all group"
             >
               <Play className="w-4 h-4 fill-white text-white group-hover:scale-105 transition-transform" />
               <span>Start My Adventure</span>
@@ -1016,7 +1008,7 @@ export const SyllabusUploadModal: React.FC<SyllabusUploadModalProps> = ({
       {/* ----------------------------------------------------------------- */}
       {stage === 'manual_fallback' && (
         <form onSubmit={handleSaveManualFallback} className="space-y-4">
-          <div className="p-3.5 rounded-2xl bg-[#070b14] border border-white/[0.03] shadow-neu-inset-sm text-xs text-sky-300 font-medium">
+          <div className="p-3.5 rounded-2xl bg-[#17100D] border border-[#F5EBE0]/08 shadow-neu-inset-sm text-xs text-[#D97706] font-medium">
             Create your course and initial study quest manually. We will automatically generate playable challenges for it!
           </div>
 
@@ -1028,8 +1020,8 @@ export const SyllabusUploadModal: React.FC<SyllabusUploadModalProps> = ({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-[11px] font-medium text-slate-300 mb-1">
-                Course Name <span className="text-indigo-400 font-bold">*</span>
+              <label className="block text-[11px] font-medium text-[#D7C8B8] mb-1">
+                Course Name <span className="text-[#D97706] font-bold">*</span>
               </label>
               <input
                 type="text"
@@ -1037,11 +1029,11 @@ export const SyllabusUploadModal: React.FC<SyllabusUploadModalProps> = ({
                 value={manualCourseName}
                 onChange={(e) => setManualCourseName(e.target.value)}
                 placeholder="e.g. Data Structures &amp; Algorithms"
-                className="w-full bg-[#070b14] border border-white/[0.03] shadow-neu-inset-sm rounded-2xl px-3 py-2 text-xs text-slate-100 focus:outline-none focus:border-indigo-500/50 transition-all"
+                className="w-full bg-[#17100D] border border-[#F5EBE0]/08 shadow-neu-inset-sm rounded-2xl px-3 py-2 text-xs text-[#F5EBE0] focus:outline-none focus:border-[#D97706]/60 transition-all"
               />
             </div>
             <div>
-              <label className="block text-[11px] font-medium text-slate-300 mb-1">
+              <label className="block text-[11px] font-medium text-[#D7C8B8] mb-1">
                 Course Code (Optional)
               </label>
               <input
@@ -1049,15 +1041,15 @@ export const SyllabusUploadModal: React.FC<SyllabusUploadModalProps> = ({
                 value={manualCourseCode}
                 onChange={(e) => setManualCourseCode(e.target.value)}
                 placeholder="e.g. CS-201"
-                className="w-full bg-[#070b14] border border-white/[0.03] shadow-neu-inset-sm rounded-2xl px-3 py-2 text-xs text-slate-100 focus:outline-none focus:border-indigo-500/50 transition-all uppercase"
+                className="w-full bg-[#17100D] border border-[#F5EBE0]/08 shadow-neu-inset-sm rounded-2xl px-3 py-2 text-xs text-[#F5EBE0] focus:outline-none focus:border-[#D97706]/60 transition-all uppercase"
               />
             </div>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-[11px] font-medium text-slate-300 mb-1">
-                First Unit / Module <span className="text-indigo-400 font-bold">*</span>
+              <label className="block text-[11px] font-medium text-[#D7C8B8] mb-1">
+                First Unit / Module <span className="text-[#D97706] font-bold">*</span>
               </label>
               <input
                 type="text"
@@ -1065,12 +1057,12 @@ export const SyllabusUploadModal: React.FC<SyllabusUploadModalProps> = ({
                 value={manualUnitName}
                 onChange={(e) => setManualUnitName(e.target.value)}
                 placeholder="e.g. Linked Lists &amp; Pointer Operations"
-                className="w-full bg-[#070b14] border border-white/[0.03] shadow-neu-inset-sm rounded-2xl px-3 py-2 text-xs text-slate-100 focus:outline-none focus:border-indigo-500/50 transition-all"
+                className="w-full bg-[#17100D] border border-[#F5EBE0]/08 shadow-neu-inset-sm rounded-2xl px-3 py-2 text-xs text-[#F5EBE0] focus:outline-none focus:border-[#D97706]/60 transition-all"
               />
             </div>
             <div>
-              <label className="block text-[11px] font-medium text-slate-300 mb-1">
-                First Quest Title <span className="text-indigo-400 font-bold">*</span>
+              <label className="block text-[11px] font-medium text-[#D7C8B8] mb-1">
+                First Quest Title <span className="text-[#D97706] font-bold">*</span>
               </label>
               <input
                 type="text"
@@ -1078,37 +1070,37 @@ export const SyllabusUploadModal: React.FC<SyllabusUploadModalProps> = ({
                 value={manualQuestTitle}
                 onChange={(e) => setManualQuestTitle(e.target.value)}
                 placeholder="e.g. Master Singly Linked Lists"
-                className="w-full bg-[#070b14] border border-white/[0.03] shadow-neu-inset-sm rounded-2xl px-3 py-2 text-xs text-slate-100 focus:outline-none focus:border-indigo-500/50 transition-all"
+                className="w-full bg-[#17100D] border border-[#F5EBE0]/08 shadow-neu-inset-sm rounded-2xl px-3 py-2 text-xs text-[#F5EBE0] focus:outline-none focus:border-[#D97706]/60 transition-all"
               />
             </div>
           </div>
 
-          <div className="p-4 rounded-3xl bg-[#0E1322] border border-white/[0.04] shadow-neu-raised space-y-3">
+          <div className="p-4 rounded-3xl bg-[#2F231D] border border-[#F5EBE0]/10 shadow-neu-raised space-y-3">
             <span className="text-xs font-bold text-white block">
               Optional Exam / Boss Fight
             </span>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
               <div>
-                <label className="block text-[10px] text-slate-400 mb-1">Exam Name</label>
+                <label className="block text-[10px] text-[#BCAAA4] mb-1">Exam Name</label>
                 <input
                   type="text"
                   value={manualAssessmentName}
                   onChange={(e) => setManualAssessmentName(e.target.value)}
                   placeholder="e.g. Midterm 1"
-                  className="w-full bg-[#070b14] border border-white/[0.03] shadow-neu-inset-sm rounded-xl px-2.5 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-indigo-500"
+                  className="w-full bg-[#17100D] border border-[#F5EBE0]/08 shadow-neu-inset-sm rounded-xl px-2.5 py-1.5 text-xs text-[#F5EBE0] focus:outline-none focus:border-[#D97706]"
                 />
               </div>
               <div>
-                <label className="block text-[10px] text-slate-400 mb-1">Exam Date</label>
+                <label className="block text-[10px] text-[#BCAAA4] mb-1">Exam Date</label>
                 <input
                   type="date"
                   value={manualAssessmentDate}
                   onChange={(e) => setManualAssessmentDate(e.target.value)}
-                  className="w-full bg-[#070b14] border border-white/[0.03] shadow-neu-inset-sm rounded-xl px-2 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-indigo-500"
+                  className="w-full bg-[#17100D] border border-[#F5EBE0]/08 shadow-neu-inset-sm rounded-xl px-2 py-1.5 text-xs text-[#F5EBE0] focus:outline-none focus:border-[#D97706]"
                 />
               </div>
               <div>
-                <label className="block text-[10px] text-slate-400 mb-1">Grading Weight %</label>
+                <label className="block text-[10px] text-[#BCAAA4] mb-1">Grading Weight %</label>
                 <input
                   type="number"
                   min="1"
@@ -1116,7 +1108,7 @@ export const SyllabusUploadModal: React.FC<SyllabusUploadModalProps> = ({
                   value={manualAssessmentWeight}
                   onChange={(e) => setManualAssessmentWeight(e.target.value)}
                   placeholder="e.g. 25"
-                  className="w-full bg-[#070b14] border border-white/[0.03] shadow-neu-inset-sm rounded-xl px-2.5 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-indigo-500"
+                  className="w-full bg-[#17100D] border border-[#F5EBE0]/08 shadow-neu-inset-sm rounded-xl px-2.5 py-1.5 text-xs text-[#F5EBE0] focus:outline-none focus:border-[#D97706]"
                 />
               </div>
             </div>

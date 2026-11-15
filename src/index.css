@@ -2,22 +2,32 @@
 
 @layer base {
   :root {
-    --bg-deep: #08090f;
-    --surface-base: #0e111d;
-    --surface-card: #15192c;
-    --surface-card-hover: #1c223c;
-    --border-subtle: rgba(147, 112, 219, 0.15);
-    --border-glow: rgba(168, 85, 247, 0.4);
-    --border-cyan: rgba(6, 182, 212, 0.35);
-    --void-purple: #9333ea;
-    --electric-cyan: #06b6d4;
-    --magic-pink: #ec4899;
-    --emerald-success: #10b981;
+    /* Luxury Dark Mode Palette (High Contrast & Rich) - Deepened Obsidian Espresso */
+    --bg-deep: #100A08; /* Primary Background: Deep Obsidian Espresso Mocha */
+    --surface-base: #18100C;
+    --surface-card: #271E18; /* 30% Secondary Surface: Muted Warm Clay */
+    --surface-card-hover: #32251E;
+    --border-subtle: rgba(245, 235, 224, 0.08);
+    --border-glow: rgba(217, 119, 6, 0.4);
+    --border-amber: rgba(217, 119, 6, 0.35);
+    
+    /* 10% Accent / CTA: Burnt Amber */
+    --color-amber: #D97706;
+    --color-burnt-amber: #B45309;
+    --color-terracotta: #EA580C;
+    
+    /* Typography & Fine Details: Champagne Gold / Pale Cream */
+    --color-champagne: #F5EBE0;
+    --color-cream-muted: #D7C8B8;
+    
+    --neo-amber: #D97706;
+    --neo-terracotta: #B45309;
+    --neo-champagne: #F5EBE0;
   }
 
   body {
-    background-color: #08090f;
-    color: #f1f5f9;
+    background-color: #100A08;
+    color: #F5EBE0;
     font-family: 'Inter', system-ui, -apple-system, sans-serif;
     overflow-x: hidden;
   }
@@ -25,44 +35,54 @@
   h1, h2, h3, .font-fantasy {
     font-family: 'Cinzel', serif;
   }
+
+  .font-gaming {
+    font-family: 'Oswald', 'Cinzel', -apple-system, sans-serif;
+    letter-spacing: -0.01em;
+  }
+
+  .font-tech {
+    font-family: 'Chakra Petch', 'JetBrains Mono', monospace;
+  }
 }
 
-/* Custom Scrollbar */
+/* Custom Scrollbar - Warm Espresso styling */
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;
 }
 ::-webkit-scrollbar-track {
-  background: #08090f;
+  background: #17100D;
 }
 ::-webkit-scrollbar-thumb {
-  background: #232946;
+  background: #3A2C24;
   border-radius: 4px;
-  border: 1px solid rgba(139, 92, 246, 0.2);
+  border: 1px solid rgba(245, 235, 224, 0.1);
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #3b4268;
+  background: #4D3B31;
 }
 
-/* Glassmorphism & Fantasy Components */
+/* Glassmorphism & Luxury Dark Components (Transparent Depth) */
 .glass-panel {
-  background: rgba(14, 17, 29, 0.82);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  border: 1px solid rgba(139, 92, 246, 0.18);
+  background: rgba(47, 35, 29, 0.58);
+  backdrop-filter: blur(18px) saturate(150%);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  border: 1px solid rgba(245, 235, 224, 0.12);
 }
 
 .glass-card {
-  background: linear-gradient(135deg, rgba(21, 25, 44, 0.85) 0%, rgba(14, 17, 29, 0.92) 100%);
-  backdrop-filter: blur(12px);
-  border: 1px solid rgba(139, 92, 246, 0.16);
-  box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+  background: linear-gradient(135deg, rgba(55, 42, 35, 0.62) 0%, rgba(39, 30, 24, 0.72) 100%);
+  backdrop-filter: blur(18px) saturate(150%);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  border: 1px solid rgba(245, 235, 224, 0.12);
+  box-shadow: 0 8px 32px 0 rgba(14, 9, 7, 0.45);
   transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .glass-card:hover {
-  border-color: rgba(168, 85, 247, 0.38);
-  box-shadow: 0 12px 36px -6px rgba(139, 92, 246, 0.2), 0 0 15px 0 rgba(6, 182, 212, 0.1);
+  border-color: rgba(217, 119, 6, 0.4);
+  box-shadow: 0 12px 36px -6px rgba(217, 119, 6, 0.25), 0 0 15px 0 rgba(245, 235, 224, 0.08);
   transform: translateY(-2px);
 }
 
@@ -70,30 +90,26 @@
   cursor: pointer;
 }
 
-.glow-purple {
-  box-shadow: 0 0 24px -4px rgba(168, 85, 247, 0.45);
+.glow-amber {
+  box-shadow: 0 0 24px -4px rgba(217, 119, 6, 0.45);
 }
 
-.glow-cyan {
-  box-shadow: 0 0 24px -4px rgba(6, 182, 212, 0.4);
+.glow-terracotta {
+  box-shadow: 0 0 24px -4px rgba(180, 83, 9, 0.45);
 }
 
-.glow-pink {
-  box-shadow: 0 0 24px -4px rgba(236, 72, 153, 0.4);
+.glow-champagne {
+  box-shadow: 0 0 24px -4px rgba(245, 235, 224, 0.25);
 }
 
-.glow-emerald {
-  box-shadow: 0 0 24px -4px rgba(16, 185, 129, 0.4);
-}
-
-.text-gradient-purple-cyan {
-  background: linear-gradient(135deg, #c084fc 0%, #22d3ee 50%, #f472b6 100%);
+.text-gradient-amber {
+  background: linear-gradient(135deg, #FDE68A 0%, #F59E0B 50%, #D97706 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
 }
 
 .text-gradient-gold {
-  background: linear-gradient(135deg, #fef08a 0%, #fbbf24 60%, #d97706 100%);
+  background: linear-gradient(135deg, #F5EBE0 0%, #FDE68A 50%, #D97706 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
 }
@@ -126,235 +142,186 @@
 }
 
 /* ==========================================================================
-   Royal Indigo & Electric Cobalt Design System (Linear / Raycast Style)
-   Palette:
-   - #6366F1 (Royal Indigo - Primary magic, brand, hero CTA)
-   - #38BDF8 (Electric Cobalt - Secondary intel, syllabus, time & active tabs)
-   - #10B981 (Achievement Emerald - Quests complete, XP milestones, success)
-   - #FDE68A (Warm Champagne - Level rank, trophies, high-stakes badges)
+   Luxury Dark Mode Neumorphism UI System (Warm Clay & Deep Espresso Depth)
    ========================================================================== */
 
-:root {
-  --color-indigo: #5b5fc7;
-  --color-cobalt: #38a2d8;
-  --color-emerald: #14a07a;
-  --color-champagne: #edd485;
-  --neo-purple: #5b5fc7;
-  --neo-blue: #38a2d8;
-  --neo-cyan: #38a2d8;
-  --neo-cream: #edd485;
-}
-
-/* ==========================================================================
-   Dark Neumorphism UI System (Clearly Visible Soft UI Depth, Balanced Color Strength)
-   ========================================================================== */
-
-/* Raised / Extruded Neumorphic Surfaces */
+/* Raised / Extruded Surfaces */
 .shadow-neo-sm, .shadow-neu-raised-sm {
   box-shadow: 
-    4px 4px 10px #010204, 
-    -4px -4px 10px rgba(255, 255, 255, 0.11), 
-    inset 1px 1px 1px rgba(255, 255, 255, 0.14),
-    inset -1px -1px 1px rgba(0, 0, 0, 0.6);
+    4px 4px 10px #0E0907, 
+    -3px -3px 8px rgba(245, 235, 224, 0.07), 
+    inset 1px 1px 1px rgba(245, 235, 224, 0.1),
+    inset -1px -1px 1px rgba(14, 9, 7, 0.7);
 }
 
 .shadow-neo, .shadow-neu-raised {
   box-shadow: 
-    9px 9px 24px #010204, 
-    16px 16px 36px rgba(0, 0, 0, 0.75),
-    -8px -8px 20px rgba(255, 255, 255, 0.12),
-    -2px -2px 6px rgba(255, 255, 255, 0.16),
-    inset 1px 1px 1.5px rgba(255, 255, 255, 0.16),
-    inset -1px -1px 1.5px rgba(0, 0, 0, 0.7);
+    8px 8px 22px #0E0907, 
+    14px 14px 32px rgba(14, 9, 7, 0.8),
+    -6px -6px 16px rgba(245, 235, 224, 0.08),
+    -2px -2px 5px rgba(245, 235, 224, 0.12),
+    inset 1px 1px 1.5px rgba(245, 235, 224, 0.12),
+    inset -1px -1px 1.5px rgba(14, 9, 7, 0.8);
 }
 
 .shadow-neo-lg, .shadow-neu-raised-lg {
   box-shadow: 
-    14px 14px 34px #010204, 
-    22px 22px 48px rgba(0, 0, 0, 0.8),
-    -12px -12px 26px rgba(255, 255, 255, 0.13),
-    -3px -3px 8px rgba(255, 255, 255, 0.18),
-    inset 1.5px 1.5px 2px rgba(255, 255, 255, 0.2),
-    inset -1.5px -1.5px 2px rgba(0, 0, 0, 0.75);
+    14px 14px 34px #0E0907, 
+    20px 20px 44px rgba(14, 9, 7, 0.85),
+    -10px -10px 22px rgba(245, 235, 224, 0.09),
+    -3px -3px 7px rgba(245, 235, 224, 0.14),
+    inset 1.5px 1.5px 2px rgba(245, 235, 224, 0.15),
+    inset -1.5px -1.5px 2px rgba(14, 9, 7, 0.85);
 }
 
 .shadow-neo-xl {
   box-shadow: 
-    20px 20px 48px #010204, 
-    -16px -16px 36px rgba(255, 255, 255, 0.14),
-    inset 2px 2px 2px rgba(255, 255, 255, 0.22),
-    inset -2px -2px 2px rgba(0, 0, 0, 0.8);
+    18px 18px 44px #0E0907, 
+    -14px -14px 30px rgba(245, 235, 224, 0.1),
+    inset 2px 2px 2px rgba(245, 235, 224, 0.16),
+    inset -2px -2px 2px rgba(14, 9, 7, 0.9);
 }
 
-/* Inset / Sunken / Debossed Neumorphic Surfaces (Reference image 'Player' pill, slider track & search fields) */
+/* Inset / Sunken / Debossed Neumorphic Surfaces */
 .shadow-neu-inset {
   box-shadow: 
-    inset 6px 6px 14px #010204, 
-    inset 10px 10px 24px rgba(0, 0, 0, 0.8),
-    inset -5px -5px 12px rgba(255, 255, 255, 0.11),
-    inset -1px -1px 2px rgba(255, 255, 255, 0.2);
+    inset 5px 5px 12px #0E0907, 
+    inset 9px 9px 20px rgba(14, 9, 7, 0.85),
+    inset -4px -4px 10px rgba(245, 235, 224, 0.06),
+    inset -1px -1px 2px rgba(245, 235, 224, 0.12);
 }
 
 .shadow-neu-inset-sm {
   box-shadow: 
-    inset 3px 3px 8px #010204, 
-    inset 6px 6px 14px rgba(0, 0, 0, 0.7),
-    inset -3px -3px 7px rgba(255, 255, 255, 0.1),
-    inset -1px -1px 1.5px rgba(255, 255, 255, 0.16);
+    inset 3px 3px 7px #0E0907, 
+    inset 5px 5px 12px rgba(14, 9, 7, 0.75),
+    inset -2px -2px 6px rgba(245, 235, 224, 0.06),
+    inset -1px -1px 1.5px rgba(245, 235, 224, 0.1);
 }
 
-/* Subtle, Muted Accent Glow Shadows (Slightly Reduced Color Strength) */
-.shadow-neo-purple {
+/* Glowing Amber Accent Shadows */
+.shadow-neo-amber, .shadow-neo-purple {
   box-shadow: 
-    8px 8px 22px #010204, 
-    -7px -7px 18px rgba(255, 255, 255, 0.13),
-    inset 1px 1px 1.5px rgba(255, 255, 255, 0.22),
-    0 0 16px -2px rgba(91, 95, 199, 0.24);
+    8px 8px 22px #0E0907, 
+    -6px -6px 16px rgba(245, 235, 224, 0.08),
+    inset 1px 1px 1.5px rgba(245, 235, 224, 0.15),
+    0 0 18px -2px rgba(217, 119, 6, 0.35);
 }
 
 .shadow-neo-blue, .shadow-neo-cyan {
   box-shadow: 
-    8px 8px 22px #010204, 
-    -7px -7px 18px rgba(255, 255, 255, 0.13),
-    inset 1px 1px 1.5px rgba(255, 255, 255, 0.22),
-    0 0 16px -2px rgba(56, 162, 216, 0.24);
+    8px 8px 22px #0E0907, 
+    -6px -6px 16px rgba(245, 235, 224, 0.08),
+    inset 1px 1px 1.5px rgba(245, 235, 224, 0.15),
+    0 0 16px -2px rgba(217, 119, 6, 0.25);
 }
 
 .shadow-neo-cream, .shadow-neo-yellow {
   box-shadow: 
-    8px 8px 22px #010204, 
-    -7px -7px 18px rgba(255, 255, 255, 0.13),
-    inset 1px 1px 1.5px rgba(255, 255, 255, 0.22),
-    0 0 16px -2px rgba(237, 212, 133, 0.2);
+    8px 8px 22px #0E0907, 
+    -6px -6px 16px rgba(245, 235, 224, 0.08),
+    inset 1px 1px 1.5px rgba(245, 235, 224, 0.15),
+    0 0 16px -2px rgba(245, 235, 224, 0.2);
 }
 
-.shadow-neo-pink {
-  box-shadow: 
-    8px 8px 22px #010204, 
-    -7px -7px 18px rgba(255, 255, 255, 0.13),
-    inset 1px 1px 1.5px rgba(255, 255, 255, 0.22),
-    0 0 16px -2px rgba(224, 67, 96, 0.24);
-}
-
-.shadow-neo-emerald {
-  box-shadow: 
-    8px 8px 22px #010204, 
-    -7px -7px 18px rgba(255, 255, 255, 0.13),
-    inset 1px 1px 1.5px rgba(255, 255, 255, 0.22),
-    0 0 16px -2px rgba(20, 160, 122, 0.24);
-}
-
-/* Color Palette Utilities */
-.bg-neo-purple { background-color: #5b5fc7; }
-.bg-neo-blue { background-color: #38a2d8; }
-.bg-neo-cyan { background-color: #38a2d8; }
-.bg-neo-cream { background-color: #edd485; }
-
-.text-neo-purple { color: #5b5fc7; }
-.text-neo-blue { color: #38a2d8; }
-.text-neo-cyan { color: #38a2d8; }
-.text-neo-cream { color: #edd485; }
-
-.border-neo-purple { border-color: #5b5fc7; }
-.border-neo-blue { border-color: #38a2d8; }
-.border-neo-cyan { border-color: #38a2d8; }
-.border-neo-cream { border-color: #edd485; }
-
-/* Interactive Smooth Neumorphic Tactile Press */
+/* Tactile Press */
 .neo-press, .neu-btn {
   transition: transform 0.16s cubic-bezier(0.2, 0, 0, 1), box-shadow 0.16s cubic-bezier(0.2, 0, 0, 1);
 }
 
 .neo-press:hover, .neu-btn:hover {
   transform: translateY(-2px);
-  box-shadow: 11px 11px 26px #010204, -9px -9px 24px rgba(255, 255, 255, 0.14), inset 1px 1px 1.5px rgba(255, 255, 255, 0.2);
+  box-shadow: 10px 10px 24px #0E0907, -7px -7px 20px rgba(245, 235, 224, 0.1), inset 1px 1px 1.5px rgba(245, 235, 224, 0.15);
 }
 
 .neo-press:active, .neu-btn:active, .neu-btn-active {
   transform: translateY(1.5px);
-  box-shadow: inset 6px 6px 14px #010204, inset -4px -4px 10px rgba(255, 255, 255, 0.12), inset -1px -1px 2px rgba(255, 255, 255, 0.2);
+  box-shadow: inset 5px 5px 12px #0E0907, inset -3px -3px 8px rgba(245, 235, 224, 0.08), inset -1px -1px 2px rgba(245, 235, 224, 0.15);
 }
 
-/* Convex Pill & Dial Surfaces (Slightly Reduced Saturation) */
+/* Convex Pill & Dial Surfaces */
 .neu-convex {
-  background: linear-gradient(145deg, #121728 0%, #0a0d17 100%);
+  background: linear-gradient(145deg, #372A23 0%, #251B15 100%);
   box-shadow: 
-    8px 8px 20px #010204, 
-    -7px -7px 18px rgba(255, 255, 255, 0.12),
-    inset 1px 1px 1.5px rgba(255, 255, 255, 0.18),
-    inset -1px -1px 1.5px rgba(0, 0, 0, 0.7);
+    7px 7px 18px #0E0907, 
+    -5px -5px 14px rgba(245, 235, 224, 0.08),
+    inset 1px 1px 1.5px rgba(245, 235, 224, 0.12),
+    inset -1px -1px 1.5px rgba(14, 9, 7, 0.7);
 }
 
 .neu-concave {
-  background: linear-gradient(145deg, #080b13 0%, #111524 100%);
+  background: linear-gradient(145deg, #1C130E 0%, #2F231D 100%);
   box-shadow: 
-    inset 6px 6px 14px #010204, 
-    inset -5px -5px 12px rgba(255, 255, 255, 0.1),
-    inset -1px -1px 2px rgba(255, 255, 255, 0.18);
+    inset 5px 5px 12px #0E0907, 
+    inset -4px -4px 10px rgba(245, 235, 224, 0.06),
+    inset -1px -1px 2px rgba(245, 235, 224, 0.12);
 }
 
-/* Circular Dials (Reference Image Center Dial) */
+/* Circular Dials */
 .neu-dial {
   border-radius: 9999px;
-  background: linear-gradient(145deg, #13192c 0%, #090c15 100%);
+  background: linear-gradient(145deg, #3A2C24 0%, #241A14 100%);
   box-shadow: 
-    11px 11px 26px #010204, 
-    -10px -10px 24px rgba(255, 255, 255, 0.14),
-    -2px -2px 6px rgba(255, 255, 255, 0.18),
-    inset 1.5px 1.5px 2px rgba(255, 255, 255, 0.22),
-    inset -1.5px -1.5px 2px rgba(0, 0, 0, 0.85);
+    10px 10px 24px #0E0907, 
+    -8px -8px 20px rgba(245, 235, 224, 0.1),
+    -2px -2px 5px rgba(245, 235, 224, 0.14),
+    inset 1.5px 1.5px 2px rgba(245, 235, 224, 0.16),
+    inset -1.5px -1.5px 2px rgba(14, 9, 7, 0.85);
 }
 
 .neu-dial-moat {
   border-radius: 9999px;
-  background: #060810;
+  background: #17100D;
   box-shadow: 
-    inset 6px 6px 14px #010204, 
-    inset 10px 10px 22px rgba(0, 0, 0, 0.75),
-    inset -5px -5px 12px rgba(255, 255, 255, 0.11),
-    inset -1px -1px 2px rgba(255, 255, 255, 0.2);
-  border: 1px solid rgba(255, 255, 255, 0.04);
+    inset 5px 5px 12px #0E0907, 
+    inset 9px 9px 20px rgba(14, 9, 7, 0.8),
+    inset -4px -4px 10px rgba(245, 235, 224, 0.06),
+    inset -1px -1px 2px rgba(245, 235, 224, 0.12);
+  border: 1px solid rgba(245, 235, 224, 0.05);
 }
 
 .neu-dial-inset {
   border-radius: 9999px;
-  background: #060912;
+  background: #17100D;
   box-shadow: 
-    inset 5px 5px 12px #010204, 
-    inset -4px -4px 10px rgba(255, 255, 255, 0.1),
-    inset -1px -1px 2px rgba(255, 255, 255, 0.18);
-  border: 1px solid rgba(255, 255, 255, 0.04);
+    inset 4px 4px 10px #0E0907, 
+    inset -3px -3px 8px rgba(245, 235, 224, 0.06),
+    inset -1px -1px 2px rgba(245, 235, 224, 0.12);
+  border: 1px solid rgba(245, 235, 224, 0.05);
 }
 
 /* Inset Field for Inputs, Search Bars, and Progress Tracks */
 .neu-inset-field {
-  background-color: #060810;
+  background-color: #17100D;
   box-shadow: 
-    inset 4px 4px 10px #010204, 
-    inset 8px 8px 18px rgba(0, 0, 0, 0.7),
-    inset -4px -4px 9px rgba(255, 255, 255, 0.1),
-    inset -1px -1px 1.5px rgba(255, 255, 255, 0.18);
-  border: 1px solid rgba(255, 255, 255, 0.04);
+    inset 4px 4px 10px #0E0907, 
+    inset 7px 7px 16px rgba(14, 9, 7, 0.75),
+    inset -3px -3px 8px rgba(245, 235, 224, 0.06),
+    inset -1px -1px 1.5px rgba(245, 235, 224, 0.12);
+  border: 1px solid rgba(245, 235, 224, 0.06);
 }
 
-/* Canvas Background Pattern (Calm, Soft Matte Obsidian Surface) */
+/* Canvas Background Pattern (Deep Obsidian Espresso Mocha with luminous ambient depths) */
 .neo-canvas-grid {
-  background-color: #090C16;
+  background-color: #100A08;
   background-image: 
-    radial-gradient(circle at 50% 0%, rgba(91, 95, 199, 0.035) 0%, transparent 50%),
-    radial-gradient(circle at 100% 100%, rgba(56, 162, 216, 0.025) 0%, transparent 40%);
+    radial-gradient(circle at 18% 12%, rgba(217, 119, 6, 0.07) 0%, transparent 45%),
+    radial-gradient(circle at 82% 28%, rgba(180, 83, 9, 0.06) 0%, transparent 40%),
+    radial-gradient(circle at 50% 65%, rgba(217, 119, 6, 0.04) 0%, transparent 50%),
+    radial-gradient(circle at 20% 85%, rgba(245, 235, 224, 0.02) 0%, transparent 40%),
+    radial-gradient(circle at 85% 90%, rgba(180, 83, 9, 0.05) 0%, transparent 45%);
 }
 
-/* Card Surface Defaults with Muted 3D Convex Gradient */
+/* Card Surface Defaults with 30% Muted Warm Clay */
 .neo-card-base, .neu-card {
-  background: linear-gradient(145deg, #101524 0%, #0a0d17 100%);
-  border: 1px solid rgba(255, 255, 255, 0.05);
+  background: linear-gradient(145deg, #372A23 0%, #271E18 100%);
+  border: 1px solid rgba(245, 235, 224, 0.08);
   box-shadow: 
-    9px 9px 24px #010204, 
-    16px 16px 36px rgba(0, 0, 0, 0.75),
-    -8px -8px 20px rgba(255, 255, 255, 0.12),
-    inset 1px 1px 1.5px rgba(255, 255, 255, 0.15),
-    inset -1px -1px 1.5px rgba(0, 0, 0, 0.7);
+    8px 8px 22px #0E0907, 
+    14px 14px 32px rgba(14, 9, 7, 0.8),
+    -6px -6px 16px rgba(245, 235, 224, 0.08),
+    inset 1px 1px 1.5px rgba(245, 235, 224, 0.12),
+    inset -1px -1px 1.5px rgba(14, 9, 7, 0.75);
   border-radius: 1.5rem;
 }
 
@@ -364,11 +331,625 @@
 
 .neo-card-interactive:hover {
   transform: translateY(-2px);
-  border-color: rgba(91, 95, 199, 0.3);
+  border-color: rgba(217, 119, 6, 0.4);
   box-shadow: 
-    12px 12px 28px #010204, 
-    -10px -10px 24px rgba(255, 255, 255, 0.14), 
-    inset 1px 1px 1.5px rgba(255, 255, 255, 0.2),
-    0 0 16px -2px rgba(91, 95, 199, 0.14);
+    10px 10px 26px #0E0907, 
+    -8px -8px 20px rgba(245, 235, 224, 0.1), 
+    inset 1px 1px 1.5px rgba(245, 235, 224, 0.15),
+    0 0 16px -2px rgba(217, 119, 6, 0.25);
 }
 
+/* ==========================================================================
+   AAA GAMING HUD SYSTEM (Inspired by Skinwalker & AAA Console Interfaces)
+   ========================================================================== */
+.gaming-hud-frame {
+  border: 1px solid rgba(245, 235, 224, 0.16);
+  border-radius: 1.75rem;
+  box-shadow: 
+    0 0 0 1px rgba(0, 0, 0, 0.8),
+    0 25px 60px -15px rgba(0, 0, 0, 0.95),
+    inset 0 1px 2px rgba(245, 235, 224, 0.2),
+    inset 0 -1px 2px rgba(10, 6, 4, 0.8);
+  position: relative;
+  overflow: hidden;
+}
+
+@media (min-width: 640px) {
+  .gaming-hud-frame {
+    border-radius: 2.25rem;
+  }
+}
+
+.btn-gaming-primary {
+  background-color: #FACC15;
+  color: #0A0605;
+  font-family: 'Oswald', 'Cinzel', -apple-system, sans-serif;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  padding: 0.75rem 1.75rem;
+  border-radius: 0.875rem;
+  box-shadow: 
+    0 0 24px -2px rgba(250, 204, 21, 0.55),
+    inset 0 1.5px 1.5px rgba(255, 255, 255, 0.65),
+    inset 0 -1.5px 2px rgba(0, 0, 0, 0.45);
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  cursor: pointer;
+}
+
+.btn-gaming-primary:hover {
+  background-color: #FDE047;
+  transform: translateY(-2px) scale(1.02);
+  box-shadow: 
+    0 0 32px 2px rgba(250, 204, 21, 0.75),
+    inset 0 1.5px 1.5px rgba(255, 255, 255, 0.85);
+}
+
+.btn-gaming-primary:active {
+  transform: translateY(1px) scale(0.98);
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.6);
+}
+
+.btn-gaming-outline {
+  background: rgba(23, 16, 13, 0.65);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  color: #F5EBE0;
+  font-family: 'Oswald', 'Cinzel', -apple-system, sans-serif;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  padding: 0.75rem 1.5rem;
+  border-radius: 0.875rem;
+  border: 1px solid rgba(245, 235, 224, 0.25);
+  box-shadow: 
+    0 4px 15px rgba(0, 0, 0, 0.4),
+    inset 0 1px 1px rgba(245, 235, 224, 0.15);
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  cursor: pointer;
+}
+
+.btn-gaming-outline:hover {
+  border-color: #FACC15;
+  color: #FACC15;
+  background: rgba(35, 24, 18, 0.85);
+  transform: translateY(-2px);
+  box-shadow: 0 0 20px rgba(250, 204, 21, 0.3);
+}
+
+.gaming-floating-preview {
+  background: rgba(14, 9, 7, 0.88);
+  backdrop-filter: blur(20px) saturate(160%);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  border: 1px solid rgba(245, 235, 224, 0.2);
+  border-radius: 1.25rem;
+  box-shadow: 
+    0 16px 40px -10px rgba(0, 0, 0, 0.8),
+    inset 0 1px 1.5px rgba(245, 235, 224, 0.25);
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.gaming-floating-preview:hover {
+  border-color: rgba(250, 204, 21, 0.6);
+  box-shadow: 
+    0 20px 48px -8px rgba(0, 0, 0, 0.9),
+    0 0 25px rgba(250, 204, 21, 0.35);
+  transform: translateY(-3px);
+}
+
+.gaming-hero-stage {
+  position: relative;
+  border-radius: 1.75rem;
+  overflow: hidden;
+  border: 1px solid rgba(245, 235, 224, 0.16);
+  box-shadow: 
+    0 24px 60px -15px rgba(0, 0, 0, 0.95),
+    inset 0 1px 2px rgba(245, 235, 224, 0.2);
+}
+
+@media (min-width: 640px) {
+  .gaming-hero-stage {
+    border-radius: 2.25rem;
+  }
+}
+
+.gaming-title-mega {
+  font-family: 'Oswald', 'Cinzel', -apple-system, sans-serif;
+  text-transform: uppercase;
+  font-weight: 900;
+  letter-spacing: -0.01em;
+  line-height: 0.92;
+}
+
+.gaming-badge-yellow {
+  background-color: #FACC15;
+  color: #0A0605;
+  font-family: 'Chakra Petch', 'JetBrains Mono', monospace;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  box-shadow: 0 0 16px rgba(250, 204, 21, 0.45);
+}
+
+.gaming-tag-box {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.2rem 0.625rem;
+  border-radius: 0.375rem;
+  border: 1px solid rgba(245, 235, 224, 0.25);
+  background: rgba(16, 10, 8, 0.7);
+  backdrop-filter: blur(8px);
+  color: #F5EBE0;
+  font-family: 'Chakra Petch', 'JetBrains Mono', monospace;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.gaming-card {
+  background: rgba(23, 16, 13, 0.78);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  border: 1px solid rgba(245, 235, 224, 0.12);
+  border-radius: 1.25rem;
+  box-shadow: 
+    0 12px 36px -10px rgba(0, 0, 0, 0.85),
+    inset 0 1px 1.5px rgba(245, 235, 224, 0.14);
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.gaming-card:hover {
+  border-color: rgba(250, 204, 21, 0.45);
+  box-shadow: 
+    0 18px 48px -8px rgba(0, 0, 0, 0.95),
+    0 0 24px rgba(250, 204, 21, 0.25),
+    inset 0 1px 2px rgba(255, 255, 255, 0.2);
+  transform: translateY(-2px);
+}
+
+.gaming-search-pill {
+  border: 1px solid rgba(245, 235, 224, 0.22);
+  background: rgba(20, 13, 10, 0.65);
+  backdrop-filter: blur(14px);
+  border-radius: 9999px;
+  color: #F5EBE0;
+  font-family: 'Chakra Petch', monospace;
+  transition: all 0.2s ease;
+}
+
+.gaming-search-pill:focus-within {
+  border-color: #FACC15;
+  box-shadow: 0 0 18px rgba(250, 204, 21, 0.35);
+  background: rgba(28, 18, 14, 0.85);
+}
+
+/* ==========================================================================
+   VALORANT FIRST STRIKE / TACTICAL ESPORTS GAMING UI
+   Inspired directly by the Omen Victory Screen reference
+   ========================================================================== */
+.valorant-hero-stage {
+  position: relative;
+  border-radius: 1.5rem;
+  overflow: hidden;
+  border: 1px solid rgba(255, 70, 85, 0.3);
+  background: #0B0709;
+  box-shadow: 
+    0 24px 60px -15px rgba(0, 0, 0, 0.98),
+    0 0 40px -10px rgba(255, 70, 85, 0.2),
+    inset 0 1px 2px rgba(255, 70, 85, 0.3);
+}
+
+@media (min-width: 640px) {
+  .valorant-hero-stage {
+    border-radius: 2rem;
+  }
+}
+
+.valorant-title-giant {
+  font-family: 'Oswald', 'Cinzel', -apple-system, sans-serif;
+  text-transform: uppercase;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  line-height: 0.88;
+}
+
+.btn-valorant-primary {
+  background: #FF4655;
+  color: #FFFFFF;
+  font-family: 'Chakra Petch', 'JetBrains Mono', monospace;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  padding: 0.75rem 1.75rem;
+  border-radius: 0.75rem;
+  box-shadow: 
+    0 0 25px rgba(255, 70, 85, 0.65),
+    inset 0 1px 2px rgba(255, 255, 255, 0.4);
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  cursor: pointer;
+}
+
+.btn-valorant-primary:hover {
+  background: #FF5E6D;
+  transform: translateY(-2px) scale(1.02);
+  box-shadow: 
+    0 0 35px rgba(255, 70, 85, 0.85),
+    inset 0 1.5px 2px rgba(255, 255, 255, 0.6);
+}
+
+.btn-valorant-primary:active {
+  transform: translateY(1px) scale(0.98);
+}
+
+.btn-valorant-outline {
+  background: rgba(18, 10, 13, 0.7);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  color: #F5EBE0;
+  font-family: 'Chakra Petch', 'JetBrains Mono', monospace;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  padding: 0.75rem 1.5rem;
+  border-radius: 0.75rem;
+  border: 1px solid rgba(255, 70, 85, 0.35);
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.5);
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  cursor: pointer;
+}
+
+.btn-valorant-outline:hover {
+  border-color: #FF4655;
+  color: #FF4655;
+  background: rgba(32, 14, 18, 0.85);
+  box-shadow: 0 0 20px rgba(255, 70, 85, 0.35);
+  transform: translateY(-2px);
+}
+
+.tactical-reticle {
+  font-family: 'Chakra Petch', monospace;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: #FF4655;
+  font-size: 0.6875rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.tactical-watermark {
+  position: absolute;
+  font-family: 'Oswald', sans-serif;
+  font-weight: 900;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.04);
+  letter-spacing: 0.05em;
+  pointer-events: none;
+  user-select: none;
+  z-index: 1;
+}
+
+/* ==========================================================================
+   THE 10 PROFESSIONAL GRAPHIC EFFECTS (Luxury Dark Mode Setup)
+   Strictly preserving #1F1612, #2F231D, #D97706 / #B45309, #F5EBE0
+   ========================================================================== */
+
+/* 01. GLASS EFFECT: Frosted translucent surface with backdrop blur, specular border & sheen */
+.fx-glass {
+  background: rgba(47, 35, 29, 0.55) !important;
+  backdrop-filter: blur(18px) saturate(150%);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  border: 1px solid rgba(245, 235, 224, 0.14) !important;
+  box-shadow: 
+    0 8px 32px 0 rgba(14, 9, 7, 0.4),
+    inset 0 1px 1.5px 0 rgba(245, 235, 224, 0.22);
+  position: relative;
+}
+
+.fx-glass-sheen {
+  position: relative;
+  overflow: hidden;
+}
+
+.fx-glass-sheen::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(135deg, rgba(245, 235, 224, 0.12) 0%, rgba(245, 235, 224, 0.02) 40%, transparent 60%);
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* ==========================================================================
+   LIQUID GLASS EFFECT SYSTEM (Transparent Molten Amber & Smoked Crystal Glass)
+   ========================================================================== */
+.fx-liquid-glass {
+  background: radial-gradient(130% 130% at 25% 0%, rgba(55, 42, 35, 0.60) 0%, rgba(39, 30, 24, 0.68) 45%, rgba(26, 18, 14, 0.78) 100%) !important;
+  backdrop-filter: blur(22px) saturate(165%) contrast(105%);
+  -webkit-backdrop-filter: blur(22px) saturate(165%) contrast(105%);
+  border: 1px solid rgba(245, 235, 224, 0.18) !important;
+  box-shadow: 
+    0 14px 40px -8px rgba(10, 6, 4, 0.6),
+    0 2px 10px 0 rgba(0, 0, 0, 0.3),
+    inset 0 1.5px 2px 0 rgba(245, 235, 224, 0.28),
+    inset 0 -1.5px 2px 0 rgba(10, 6, 4, 0.65),
+    inset 0 0 24px 0 rgba(217, 119, 6, 0.08);
+  position: relative;
+  overflow: hidden;
+}
+
+.fx-liquid-glass::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(85% 60% at 50% 0%, rgba(245, 235, 224, 0.14) 0%, rgba(217, 119, 6, 0.08) 40%, transparent 75%);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.sticky.fx-liquid-glass,
+header.fx-liquid-glass {
+  position: sticky !important;
+  top: 0 !important;
+}
+
+.fixed.fx-liquid-glass {
+  position: fixed !important;
+}
+
+.fx-liquid-glass-card {
+  background: linear-gradient(140deg, rgba(55, 42, 35, 0.58) 0%, rgba(39, 30, 24, 0.64) 55%, rgba(26, 18, 14, 0.74) 100%) !important;
+  backdrop-filter: blur(18px) saturate(155%);
+  -webkit-backdrop-filter: blur(18px) saturate(155%);
+  border: 1px solid rgba(245, 235, 224, 0.14) !important;
+  box-shadow: 
+    0 10px 28px -6px rgba(10, 6, 4, 0.55),
+    inset 0 1px 2px 0 rgba(245, 235, 224, 0.22),
+    inset 0 -1px 2px 0 rgba(10, 6, 4, 0.65);
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.2s ease;
+}
+
+.fx-liquid-glass-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 45%;
+  background: linear-gradient(180deg, rgba(245, 235, 224, 0.10) 0%, rgba(245, 235, 224, 0.02) 80%, transparent 100%);
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.fx-liquid-glass-card:hover {
+  transform: translateY(-2.5px);
+  border-color: rgba(217, 119, 6, 0.5) !important;
+  box-shadow: 
+    0 18px 42px -6px rgba(14, 9, 7, 0.75),
+    0 0 24px -2px rgba(217, 119, 6, 0.32),
+    inset 0 1.5px 2px 0 rgba(245, 235, 224, 0.32),
+    inset 0 0 16px 0 rgba(217, 119, 6, 0.14) !important;
+}
+
+.fx-liquid-glass-pill {
+  background: rgba(23, 16, 13, 0.55) !important;
+  backdrop-filter: blur(14px) saturate(145%);
+  -webkit-backdrop-filter: blur(14px) saturate(145%);
+  border: 1px solid rgba(245, 235, 224, 0.12) !important;
+  box-shadow: 
+    inset 2px 2px 6px #0E0907,
+    inset -1px -1px 3px rgba(245, 235, 224, 0.08),
+    0 2px 8px rgba(0, 0, 0, 0.25);
+  position: relative;
+}
+
+.fx-liquid-glass-amber {
+  background: linear-gradient(135deg, rgba(217, 119, 6, 0.88) 0%, rgba(180, 83, 9, 0.88) 50%, rgba(120, 53, 15, 0.94) 100%) !important;
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(245, 235, 224, 0.3) !important;
+  box-shadow: 
+    0 8px 24px -4px rgba(217, 119, 6, 0.5),
+    inset 0 1.5px 2px 0 rgba(245, 235, 224, 0.4),
+    inset 0 -1.5px 2px 0 rgba(10, 6, 4, 0.85);
+  position: relative;
+  overflow: hidden;
+}
+
+.fx-liquid-glass-amber::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 50%;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.22) 0%, transparent 100%);
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* 02. NEUMORPHISM: Extruded tactile surfaces with soft ambient dual lighting */
+.fx-neumorphism {
+  background: linear-gradient(145deg, #372A23 0%, #271E18 100%);
+  box-shadow: 
+    8px 8px 20px #0E0907,
+    -6px -6px 16px rgba(245, 235, 224, 0.07),
+    inset 1px 1px 1.5px rgba(245, 235, 224, 0.12),
+    inset -1px -1px 1.5px rgba(14, 9, 7, 0.8) !important;
+  border: 1px solid rgba(245, 235, 224, 0.07);
+}
+
+.fx-neumorphism-sm {
+  background: linear-gradient(145deg, #352821 0%, #261D17 100%);
+  box-shadow: 
+    4px 4px 10px #0E0907,
+    -3px -3px 8px rgba(245, 235, 224, 0.06),
+    inset 0.75px 0.75px 1px rgba(245, 235, 224, 0.1);
+  border: 1px solid rgba(245, 235, 224, 0.06);
+}
+
+/* 03. DROP SHADOW: Multi-layered ambient occlusion and directional elevation shadow */
+.fx-drop-shadow {
+  box-shadow: 
+    0 4px 6px -1px rgba(0, 0, 0, 0.4),
+    0 12px 24px -4px rgba(14, 9, 7, 0.75),
+    0 24px 48px -8px rgba(0, 0, 0, 0.85) !important;
+}
+
+.fx-drop-shadow-lg {
+  box-shadow: 
+    0 10px 15px -3px rgba(0, 0, 0, 0.5),
+    0 25px 50px -12px rgba(10, 6, 4, 0.9),
+    0 35px 70px -15px rgba(0, 0, 0, 0.95) !important;
+}
+
+/* 04. GLOW EFFECT: Luminous edge lighting hugging the perimeter */
+.fx-glow {
+  box-shadow: 
+    0 0 16px 1px rgba(217, 119, 6, 0.45),
+    inset 0 0 12px 1px rgba(217, 119, 6, 0.28) !important;
+  border-color: rgba(217, 119, 6, 0.6) !important;
+}
+
+.fx-glow-champagne {
+  box-shadow: 
+    0 0 14px 1px rgba(245, 235, 224, 0.35),
+    inset 0 0 8px 1px rgba(245, 235, 224, 0.2) !important;
+  border-color: rgba(245, 235, 224, 0.5) !important;
+}
+
+/* 05. GRADIENT OVERLAY: Rich directional multi-stop tone washes */
+.fx-gradient-overlay {
+  background: linear-gradient(135deg, #3D2E25 0%, #2F231D 50%, #201712 100%) !important;
+  position: relative;
+}
+
+.fx-gradient-overlay-amber {
+  background: linear-gradient(135deg, rgba(217, 119, 6, 0.24) 0%, rgba(180, 83, 9, 0.12) 50%, rgba(31, 22, 18, 0.95) 100%), #2F231D !important;
+}
+
+/* 06. OUTER GLOW: Diffuse radiant bloom emanating outward */
+.fx-outer-glow {
+  box-shadow: 
+    0 0 30px -4px rgba(217, 119, 6, 0.52),
+    0 0 14px 0px rgba(217, 119, 6, 0.38) !important;
+}
+
+.fx-outer-glow-champagne {
+  box-shadow: 
+    0 0 26px -4px rgba(245, 235, 224, 0.35),
+    0 0 12px 0px rgba(245, 235, 224, 0.22) !important;
+}
+
+/* 07. INNER SHADOW: Debossed / recessed cavity shadow */
+.fx-inner-shadow {
+  box-shadow: 
+    inset 4px 4px 10px #0E0907,
+    inset 7px 7px 18px rgba(14, 9, 7, 0.8),
+    inset -3px -3px 8px rgba(245, 235, 224, 0.06),
+    inset -1px -1px 2px rgba(245, 235, 224, 0.12) !important;
+  background-color: #17100D !important;
+}
+
+.fx-inner-shadow-subtle {
+  box-shadow: 
+    inset 2px 2px 6px #0E0907,
+    inset -2px -2px 5px rgba(245, 235, 224, 0.05) !important;
+}
+
+/* 08. BEVEL & EMBOSS: Sculpted 3D chiseled edge with specular top and deep bottom cut */
+.fx-bevel-emboss {
+  box-shadow: 
+    inset 1.5px 1.5px 0px rgba(245, 235, 224, 0.24),
+    inset -1.5px -1.5px 0px rgba(10, 6, 4, 0.85),
+    0 4px 10px rgba(0, 0, 0, 0.35) !important;
+}
+
+.fx-bevel-emboss-btn {
+  box-shadow: 
+    inset 1.5px 1.5px 0px rgba(245, 235, 224, 0.34),
+    inset -1.5px -1.5px 0px rgba(10, 6, 4, 0.9),
+    0 4px 12px rgba(0, 0, 0, 0.45) !important;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.fx-bevel-emboss-btn:active {
+  transform: translateY(1.5px);
+  box-shadow: 
+    inset 2.5px 2.5px 5px rgba(10, 6, 4, 0.95),
+    inset -1px -1px 2px rgba(245, 235, 224, 0.1) !important;
+}
+
+/* 09. SATIN EFFECT: Silky diagonal light waves & metallic luster */
+.fx-satin {
+  background: linear-gradient(
+    115deg,
+    rgba(55, 42, 35, 0.95) 0%,
+    rgba(245, 235, 224, 0.08) 25%,
+    rgba(217, 119, 6, 0.14) 45%,
+    rgba(39, 30, 24, 0.95) 60%,
+    rgba(245, 235, 224, 0.07) 80%,
+    rgba(31, 22, 18, 0.98) 100%
+  ) !important;
+}
+
+.fx-satin-amber {
+  background: linear-gradient(
+    120deg,
+    #B45309 0%,
+    #D97706 28%,
+    #F59E0B 48%,
+    #B45309 68%,
+    #78350F 100%
+  ) !important;
+}
+
+/* 10. TEXTURE OVERLAY: Organic micro-grain noise pattern for tangible luxury material */
+.fx-texture-overlay {
+  position: relative;
+}
+
+.fixed.fx-texture-overlay,
+aside.fx-texture-overlay {
+  position: fixed !important;
+}
+
+.absolute.fx-texture-overlay {
+  position: absolute !important;
+}
+
+.fx-texture-overlay::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  opacity: 0.035;
+  pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+  z-index: 1;
+}

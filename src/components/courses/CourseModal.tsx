@@ -102,7 +102,7 @@ export const CourseModal: React.FC<CourseModalProps> = ({
       onClose={onClose}
       title={
         <div className="flex items-center gap-2">
-          <BookOpen className="w-5 h-5 text-indigo-400" />
+          <BookOpen className="w-5 h-5 text-[#D97706]" />
           <span>{courseToEdit ? 'Edit Course Realm' : 'Inscribe New Course Realm'}</span>
         </div>
       }
@@ -111,8 +111,8 @@ export const CourseModal: React.FC<CourseModalProps> = ({
     >
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
-          <label className="block text-xs font-medium text-slate-300 mb-1">
-            Course Name <span className="text-indigo-400 font-bold">*</span>
+          <label className="block text-xs font-medium text-[#D7C8B8] mb-1">
+            Course Name <span className="text-[#D97706] font-bold">*</span>
           </label>
           <input
             type="text"
@@ -120,14 +120,14 @@ export const CourseModal: React.FC<CourseModalProps> = ({
             value={courseName}
             onChange={(e) => setCourseName(e.target.value)}
             placeholder="e.g. Data Structures and Algorithms"
-            className="w-full bg-[#070b14] border border-white/[0.03] shadow-neu-inset-sm focus:border-indigo-500/50 rounded-2xl px-3 py-2 text-xs text-slate-100 focus:outline-none transition-all"
+            className="w-full bg-[#17100D] border border-[#F5EBE0]/08 shadow-neu-inset-sm focus:border-[#D97706]/60 rounded-2xl px-3 py-2 text-xs text-[#F5EBE0] focus:outline-none transition-all"
           />
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label className="block text-xs font-medium text-slate-300 mb-1">
-              Course Code <span className="text-indigo-400 font-bold">*</span>
+            <label className="block text-xs font-medium text-[#D7C8B8] mb-1">
+              Course Code <span className="text-[#D97706] font-bold">*</span>
             </label>
             <input
               type="text"
@@ -135,12 +135,12 @@ export const CourseModal: React.FC<CourseModalProps> = ({
               value={courseCode}
               onChange={(e) => setCourseCode(e.target.value)}
               placeholder="e.g. CS-301"
-              className="w-full bg-[#070b14] border border-white/[0.03] shadow-neu-inset-sm focus:border-indigo-500/50 rounded-2xl px-3 py-2 text-xs text-slate-100 uppercase focus:outline-none transition-all"
+              className="w-full bg-[#17100D] border border-[#F5EBE0]/08 shadow-neu-inset-sm focus:border-[#D97706]/60 rounded-2xl px-3 py-2 text-xs text-[#F5EBE0] uppercase focus:outline-none transition-all"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-slate-300 mb-1">
+            <label className="block text-xs font-medium text-[#D7C8B8] mb-1">
               Instructor Name
             </label>
             <input
@@ -148,13 +148,13 @@ export const CourseModal: React.FC<CourseModalProps> = ({
               value={instructorName}
               onChange={(e) => setInstructorName(e.target.value)}
               placeholder="e.g. Dr. Eleanor Vance"
-              className="w-full bg-[#070b14] border border-white/[0.03] shadow-neu-inset-sm focus:border-indigo-500/50 rounded-2xl px-3 py-2 text-xs text-slate-100 focus:outline-none transition-all"
+              className="w-full bg-[#17100D] border border-[#F5EBE0]/08 shadow-neu-inset-sm focus:border-[#D97706]/60 rounded-2xl px-3 py-2 text-xs text-[#F5EBE0] focus:outline-none transition-all"
             />
           </div>
         </div>
 
         <div>
-          <label className="block text-xs font-medium text-slate-300 mb-1">
+          <label className="block text-xs font-medium text-[#D7C8B8] mb-1">
             Course Realm Color
           </label>
           <div className="flex items-center gap-2.5">
@@ -173,7 +173,7 @@ export const CourseModal: React.FC<CourseModalProps> = ({
         </div>
 
         <div>
-          <label className="block text-xs font-medium text-slate-300 mb-1">
+          <label className="block text-xs font-medium text-[#D7C8B8] mb-1">
             Course Description or Lore
           </label>
           <textarea
@@ -181,7 +181,7 @@ export const CourseModal: React.FC<CourseModalProps> = ({
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             placeholder="Key concepts, prerequisites, or notes..."
-            className="w-full bg-[#070b14] border border-white/[0.03] shadow-neu-inset-sm focus:border-indigo-500/50 rounded-2xl px-3 py-2 text-xs text-slate-100 focus:outline-none transition-all resize-none"
+            className="w-full bg-[#17100D] border border-[#F5EBE0]/08 shadow-neu-inset-sm focus:border-[#D97706]/60 rounded-2xl px-3 py-2 text-xs text-[#F5EBE0] focus:outline-none transition-all resize-none"
           />
         </div>
 

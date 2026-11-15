@@ -76,7 +76,7 @@ describe('Storage Service: completeQuestWithGame and Idempotency', () => {
 
     // Complete via mini-game
     const result = storage.completeQuestWithGame('m-quest-1', 'milestone', {
-      gameMode: 'quiz-battle',
+      gameMode: 'car-game',
       score: 180,
     });
 
@@ -129,7 +129,7 @@ describe('Storage Service: completeQuestWithGame and Idempotency', () => {
 
     // First completion
     const firstResult = storage.completeQuestWithGame('m-quest-replay', 'milestone', {
-      gameMode: 'do-or-die',
+      gameMode: 'car-game',
       score: 100,
     });
     expect(firstResult?.alreadyCompleted).toBe(false);
@@ -138,7 +138,7 @@ describe('Storage Service: completeQuestWithGame and Idempotency', () => {
 
     // Second completion (replay / practice mode)
     const replayResult = storage.completeQuestWithGame('m-quest-replay', 'milestone', {
-      gameMode: 'do-or-die',
+      gameMode: 'car-game',
       score: 100,
     });
     expect(replayResult?.alreadyCompleted).toBe(true);
@@ -176,7 +176,7 @@ describe('Storage Service: completeQuestWithGame and Idempotency', () => {
     storage.saveUnits([unit]);
 
     const result = storage.completeQuestWithGame('topic-dijkstra', 'topic', {
-      gameMode: 'puzzle-quest',
+      gameMode: 'car-game',
       score: 150,
     });
 
@@ -192,7 +192,7 @@ describe('Storage Service: completeQuestWithGame and Idempotency', () => {
 
     // Replay topic
     const replayResult = storage.completeQuestWithGame('topic-dijkstra', 'topic', {
-      gameMode: 'puzzle-quest',
+      gameMode: 'car-game',
       score: 150,
     });
     expect(replayResult?.alreadyCompleted).toBe(true);
