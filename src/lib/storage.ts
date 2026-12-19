@@ -9,16 +9,157 @@ import {
   Milestone,
   PlayerProfile,
   ProcessingJob,
+  QuestGameConfig,
   SyllabusDocument,
   SyllabornDataDocument,
   XPTransaction,
-  QuestGameConfig,
 } from '../types';
 import { INITIAL_ACHIEVEMENTS, xpForLevel } from './gamification';
 import { syllabornDataDocumentSchema } from './validation';
 
 export const STORAGE_KEY = 'syllaborn:data:v1';
 export const STORAGE_CHANGE_EVENT = 'syllaborn:storage:change';
+const LEGACY_API_KEY_STORAGE_KEY = 'syllaborn_gemini_api_key';
+
+function migrateLegacyGameMode(value: unknown): string {
+  if (typeof value !== 'string') return 'car-game';
+  const normalized = value.trim().toLowerCase();
+  if (normalized === 'temple-run' || normalized === 'temple_run') {
+    return 'temple-run';
+  }
+  if (
+    normalized === 'car-game' ||
+    normalized === 'car_game' ||
+    normalized === 'do-or-die' ||
+    normalized === 'quiz-battle' ||
+    normalized === 'puzzle-quest' ||
+    normalized === 'boss-slayer'
+  ) {
+    return 'car-game';
+  }
+  return value;
+}
+
+function migrateLegacyStoredData(parsed: Record<string, unknown>): Record<string, unknown> {
+  if (!parsed || typeof parsed !== 'object') return parsed;
+
+  const units = Array.isArray(parsed.units)
+    ? parsed.units.map((unit: Record<string, unknown>) => ({
+        ...unit,
+        topics: Array.isArray(unit?.topics)
+          ? unit.topics.map((topic: Record<string, unknown>) => ({
+              ...topic,
+              gameMode: migrateLegacyGameMode(topic?.gameMode),
+              gameConfig:
+                topic?.gameConfig && typeof topic.gameConfig === 'object'
+                  ? {
+                      ...(topic.gameConfig as Record<string, unknown>),
+                      gameMode: migrateLegacyGameMode(
+                        (topic.gameConfig as Record<string, unknown>).gameMode
+                      ),
+                    }
+                  : topic?.gameConfig,
+            }))
+          : [],
+      }))
+    : [];
+
+  const milestones = Array.isArray(parsed.milestones)
+    ? parsed.milestones.map((m: Record<string, unknown>) => ({
+        ...m,
+        gameMode: migrateLegacyGameMode(m?.gameMode),
+        gameConfig:
+          m?.gameConfig && typeof m.gameConfig === 'object'
+            ? {
+                ...(m.gameConfig as Record<string, unknown>),
+                gameMode: migrateLegacyGameMode(
+                  (m.gameConfig as Record<string, unknown>).gameMode
+                ),
+              }
+            : m?.gameConfig,
+      }))
+    : [];
+
+  return {
+    ...parsed,
+    units,
+    milestones,
+  };
+}
+
+function resolveQuestCompletionTransaction(
+  transactions: XPTransaction[],
+  questId: string,
+  kind: 'topic' | 'milestone',
+  canonicalXpReward: number,
+  now: string
+): { updatedTransactions: XPTransaction[]; xpAwarded: number } {
+  const questTxs = transactions.filter((t) => t.milestoneId === questId);
+  const completedCount = questTxs.filter((t) => t.transactionType === 'milestone_completed').length;
+  const reopenedCount = questTxs.filter((t) => t.transactionType === 'milestone_reopened').length;
+
+  // Already has an active un-reopened completion reward for this quest
+  if (completedCount > reopenedCount) {
+    return { updatedTransactions: [...transactions], xpAwarded: 0 };
+  }
+
+  const suffix = kind === 'topic' ? 'topic_completed' : 'milestone_completed';
+  const idempotencyKey =
+    completedCount === 0
+      ? `${questId}:${suffix}`
+      : `${questId}:${suffix}:${completedCount + 1}`;
+
+  if (transactions.some((t) => t.idempotencyKey === idempotencyKey)) {
+    return { updatedTransactions: [...transactions], xpAwarded: 0 };
+  }
+
+  const nextTx: XPTransaction = {
+    id: crypto.randomUUID(),
+    milestoneId: questId,
+    amount: canonicalXpReward,
+    transactionType: 'milestone_completed',
+    idempotencyKey,
+    createdAt: now,
+  };
+
+  return {
+    updatedTransactions: [...transactions, nextTx],
+    xpAwarded: canonicalXpReward,
+  };
+}
+
+function resolveQuestReopenTransaction(
+  transactions: XPTransaction[],
+  questId: string,
+  kind: 'topic' | 'milestone',
+  canonicalXpReward: number,
+  now: string
+): { updatedTransactions: XPTransaction[]; xpChange: number } {
+  const questTxs = transactions.filter((t) => t.milestoneId === questId);
+  const completedCount = questTxs.filter((t) => t.transactionType === 'milestone_completed').length;
+  const reopenedCount = questTxs.filter((t) => t.transactionType === 'milestone_reopened').length;
+
+  if (completedCount <= reopenedCount) {
+    return { updatedTransactions: [...transactions], xpChange: 0 };
+  }
+
+  const suffix = kind === 'topic' ? 'topic_reopened' : 'milestone_reopened';
+  const idempotencyKey = `${questId}:${suffix}:${reopenedCount + 1}`;
+
+  const nextTx: XPTransaction = {
+    id: crypto.randomUUID(),
+    milestoneId: questId,
+    amount: -canonicalXpReward,
+    transactionType: 'milestone_reopened',
+    idempotencyKey,
+    createdAt: now,
+  };
+
+  return {
+    updatedTransactions: [...transactions, nextTx],
+    xpChange: -canonicalXpReward,
+  };
+}
 
 export const DEFAULT_SETTINGS: ApplicationSettings = {
   humorIntensity: 'playful',
@@ -26,6 +167,7 @@ export const DEFAULT_SETTINGS: ApplicationSettings = {
   animationIntensity: 'normal',
   soundEnabled: false,
   reducedMotion: false,
+  preferredQuestionCount: 10,
   theme: 'dark',
   notifications: {
     upcomingQuestsAlert: true,
@@ -85,22 +227,31 @@ class StorageService {
     }
 
     try {
+      // Remove any legacy browser-stored AI key from prior versions
+      try {
+        window.localStorage.removeItem(LEGACY_API_KEY_STORAGE_KEY);
+      } catch {
+        // Ignore storage removal errors
+      }
+
       const raw = window.localStorage.getItem(STORAGE_KEY);
       if (!raw) {
         this.memoryCache = { ...INITIAL_DATA };
         return this.memoryCache;
       }
 
-      const parsed = JSON.parse(raw);
+      const rawParsed = JSON.parse(raw);
+      const parsed = migrateLegacyStoredData(rawParsed);
       const validation = syllabornDataDocumentSchema.safeParse(parsed);
 
       if (!validation.success) {
         console.warn('Storage validation failed, recovering with defaults:', validation.error);
-        // Soft migration/recovery
+        // Soft migration/recovery preserving units as well
         const recovered: SyllabornDataDocument = {
-          version: parsed?.version || 1,
-          profile: parsed?.profile || null,
+          version: typeof parsed?.version === 'number' ? parsed.version : 1,
+          profile: (parsed?.profile as PlayerProfile | null) || null,
           courses: Array.isArray(parsed?.courses) ? parsed.courses : [],
+          units: Array.isArray(parsed?.units) ? parsed.units : [],
           documents: Array.isArray(parsed?.documents) ? parsed.documents : [],
           jobs: Array.isArray(parsed?.jobs) ? parsed.jobs : [],
           gradingCategories: Array.isArray(parsed?.gradingCategories) ? parsed.gradingCategories : [],
@@ -108,7 +259,10 @@ class StorageService {
           xpTransactions: Array.isArray(parsed?.xpTransactions) ? parsed.xpTransactions : [],
           activities: Array.isArray(parsed?.activities) ? parsed.activities : [],
           achievements: Array.isArray(parsed?.achievements) ? parsed.achievements : INITIAL_ACHIEVEMENTS,
-          settings: parsed?.settings ? { ...DEFAULT_SETTINGS, ...parsed.settings } : DEFAULT_SETTINGS,
+          settings:
+            parsed?.settings && typeof parsed.settings === 'object'
+              ? { ...DEFAULT_SETTINGS, ...(parsed.settings as Partial<ApplicationSettings>) }
+              : DEFAULT_SETTINGS,
         };
         this.memoryCache = recovered;
         this.save(recovered);
@@ -328,34 +482,13 @@ class StorageService {
     if (!foundTopic || !foundUnit) return null;
 
     const now = new Date().toISOString();
-    let xpChange = 0;
-    const updatedTransactions = [...data.xpTransactions];
-
-    if (foundTopic.status === 'completed') {
-      const idempotencyKey = `${topicId}:topic_completed`;
-      const alreadyAwarded = data.xpTransactions.some((t) => t.idempotencyKey === idempotencyKey);
-      if (!alreadyAwarded) {
-        xpChange = foundTopic.xpReward || 50;
-        updatedTransactions.push({
-          id: crypto.randomUUID(),
-          milestoneId: foundTopic.id,
-          amount: xpChange,
-          transactionType: 'milestone_completed',
-          idempotencyKey,
-          createdAt: now,
-        });
-      }
-    } else {
-      xpChange = -(foundTopic.xpReward || 50);
-      updatedTransactions.push({
-        id: crypto.randomUUID(),
-        milestoneId: foundTopic.id,
-        amount: xpChange,
-        transactionType: 'milestone_reopened',
-        idempotencyKey: `${topicId}:topic_reopened:${Date.now()}`,
-        createdAt: now,
-      });
-    }
+    const canonicalReward = foundTopic.xpReward || 50;
+    const txResult =
+      foundTopic.status === 'completed'
+        ? resolveQuestCompletionTransaction(data.xpTransactions, topicId, 'topic', canonicalReward, now)
+        : resolveQuestReopenTransaction(data.xpTransactions, topicId, 'topic', canonicalReward, now);
+    const updatedTransactions = txResult.updatedTransactions;
+    const xpChange = 'xpAwarded' in txResult ? txResult.xpAwarded : txResult.xpChange;
 
     const activity: ActivityEvent = {
       id: crypto.randomUUID(),
@@ -443,20 +576,16 @@ class StorageService {
           courseId = topic.courseId;
           alreadyCompleted = topic.status === 'completed';
 
-          const idempotencyKey = `${questId}:topic_completed`;
-          const alreadyAwarded = data.xpTransactions.some((t) => t.idempotencyKey === idempotencyKey);
-
-          if (!alreadyAwarded) {
-            xpChange = topic.xpReward || 50;
-            updatedTransactions.push({
-              id: crypto.randomUUID(),
-              milestoneId: topic.id,
-              amount: xpChange,
-              transactionType: 'milestone_completed',
-              idempotencyKey,
-              createdAt: now,
-            });
-          }
+          const canonicalReward = topic.xpReward || 50;
+          const completionTx = resolveQuestCompletionTransaction(
+            updatedTransactions,
+            questId,
+            'topic',
+            canonicalReward,
+            now
+          );
+          xpChange = completionTx.xpAwarded;
+          updatedTransactions.splice(0, updatedTransactions.length, ...completionTx.updatedTransactions);
 
           unit.topics[topicIndex] = {
             ...topic,
@@ -509,20 +638,16 @@ class StorageService {
       courseId = milestone.courseId;
       alreadyCompleted = milestone.status === 'completed';
 
-      const idempotencyKey = `${questId}:milestone_completed`;
-      const alreadyAwarded = data.xpTransactions.some((t) => t.idempotencyKey === idempotencyKey);
-
-      if (!alreadyAwarded) {
-        xpChange = milestone.xpReward || 150;
-        updatedTransactions.push({
-          id: crypto.randomUUID(),
-          milestoneId: milestone.id,
-          amount: xpChange,
-          transactionType: 'milestone_completed',
-          idempotencyKey,
-          createdAt: now,
-        });
-      }
+      const canonicalReward = milestone.xpReward || 150;
+      const completionTx = resolveQuestCompletionTransaction(
+        updatedTransactions,
+        questId,
+        'milestone',
+        canonicalReward,
+        now
+      );
+      xpChange = completionTx.xpAwarded;
+      updatedTransactions.splice(0, updatedTransactions.length, ...completionTx.updatedTransactions);
 
       milestones[milestoneIndex] = {
         ...milestone,
@@ -617,40 +742,12 @@ class StorageService {
     const newStatus = milestone.status === 'completed' ? 'pending' : 'completed';
     const now = new Date().toISOString();
 
-    let xpChange = 0;
-    const updatedTransactions = [...data.xpTransactions];
-
-    if (newStatus === 'completed') {
-      // Award XP using idempotent key
-      const idempotencyKey = `${milestoneId}:milestone_completed`;
-      const alreadyAwarded = data.xpTransactions.some((t) => t.idempotencyKey === idempotencyKey);
-
-      if (!alreadyAwarded) {
-        xpChange = milestone.xpReward;
-        const transaction: XPTransaction = {
-          id: crypto.randomUUID(),
-          milestoneId: milestone.id,
-          amount: xpChange,
-          transactionType: 'milestone_completed',
-          idempotencyKey,
-          createdAt: now,
-        };
-        updatedTransactions.push(transaction);
-      }
-    } else {
-      // Reopening milestone - adjust XP policy consistently
-      const reopenIdempotencyKey = `${milestoneId}:milestone_reopened:${Date.now()}`;
-      xpChange = -milestone.xpReward;
-      const transaction: XPTransaction = {
-        id: crypto.randomUUID(),
-        milestoneId: milestone.id,
-        amount: xpChange,
-        transactionType: 'milestone_reopened',
-        idempotencyKey: reopenIdempotencyKey,
-        createdAt: now,
-      };
-      updatedTransactions.push(transaction);
-    }
+    const txResult =
+      newStatus === 'completed'
+        ? resolveQuestCompletionTransaction(data.xpTransactions, milestoneId, 'milestone', milestone.xpReward, now)
+        : resolveQuestReopenTransaction(data.xpTransactions, milestoneId, 'milestone', milestone.xpReward, now);
+    const updatedTransactions = txResult.updatedTransactions;
+    const xpChange = 'xpAwarded' in txResult ? txResult.xpAwarded : txResult.xpChange;
 
     const updatedMilestone: Milestone = {
       ...milestone,

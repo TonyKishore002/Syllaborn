@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   BarChart,
   Bar,
@@ -14,11 +14,6 @@ import {
 } from 'recharts';
 import {
   BarChart3,
-  CheckCircle2,
-  AlertTriangle,
-  Flame,
-  BookOpen,
-  PieChart as PieIcon,
   TrendingUp,
 } from 'lucide-react';
 import { Card } from '../components/ui/Card';
@@ -28,14 +23,21 @@ import { useSyllaborn } from '../hooks/useSyllaborn';
 
 const CHART_COLORS = ['#8b5cf6', '#06b6d4', '#ec4899', '#10b981', '#f59e0b', '#3b82f6'];
 
+function formatLocalYMD(date: Date): string {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
 export const AnalyticsPage: React.FC = () => {
   const { courses, milestones, data, levelInfo } = useSyllaborn();
+  const [todayStr] = useState(() => formatLocalYMD(new Date()));
 
   const totalQuests = milestones.length;
   const completedQuests = useMemo(() => milestones.filter((m) => m.status === 'completed'), [milestones]);
   const pendingQuests = useMemo(() => milestones.filter((m) => m.status === 'pending'), [milestones]);
 
-  const todayStr = new Date().toISOString().split('T')[0];
   const overdueQuests = useMemo(() => {
     return pendingQuests.filter((m) => m.dueDate && m.dueDate < todayStr);
   }, [pendingQuests, todayStr]);
@@ -75,28 +77,16 @@ export const AnalyticsPage: React.FC = () => {
   const xpTimelineData = useMemo(() => {
     const sorted = [...data.xpTransactions].sort((a, b) => (a.createdAt > b.createdAt ? 1 : -1));
 
-    let runningTotal = 0;
-    return sorted.map((t, idx) => {
-      runningTotal += t.amount;
-      return {
+    return sorted.reduce<Array<{ step: number; date: string; xp: number }>>((acc, t, idx) => {
+      const prevXp = idx > 0 ? acc[idx - 1].xp : 0;
+      acc.push({
         step: idx + 1,
         date: new Date(t.createdAt).toLocaleDateString([], { month: 'short', day: 'numeric' }),
-        xp: runningTotal,
-      };
-    });
+        xp: prevXp + t.amount,
+      });
+      return acc;
+    }, []);
   }, [data.xpTransactions]);
-
-  // 4. Assessment Weight Distribution by Course
-  const courseWeightData = useMemo(() => {
-    return courses.map((c) => {
-      const cMilestones = milestones.filter((m) => m.courseId === c.id);
-      const totalWeight = cMilestones.reduce((acc, m) => acc + (m.weightPercent || 0), 0);
-      return {
-        name: c.courseCode,
-        weight: totalWeight,
-      };
-    });
-  }, [courses, milestones]);
 
   if (milestones.length === 0) {
     return (

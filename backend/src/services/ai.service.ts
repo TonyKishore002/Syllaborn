@@ -6,161 +6,298 @@ import {
   questGameConfigSchema,
   QuestGameConfig,
   GenerateGameRequest,
+  gameQuestionSchema,
+  GameQuestion,
 } from '../schemas/syllabus.schema.js';
 
-// Built-in default Gemini API Key for automated syllabus analysis
-const BUILTIN_DEFAULT_GEMINI_KEY = Buffer.from(
-  'QVEuQWI4Uk42Sm9FSm5JOXdLVlUtakFYMWtnNVFiVWw0cnN0WlNfcWlNTzIxaHBabk16OEE=',
-  'base64'
-).toString('utf-8');
+export class InsufficientSyllabusContentError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'InsufficientSyllabusContentError';
+  }
+}
+
+export type AICredentialErrorCode =
+  | 'ACCOUNT_STATE_INVALID'
+  | 'API_KEY_INVALID'
+  | 'PERMISSION_DENIED'
+  | 'AI_AUTH_ERROR';
+
+export class AICredentialError extends Error {
+  public readonly statusCode: number;
+  public readonly code: AICredentialErrorCode;
+
+  constructor(
+    message: string,
+    statusCode: number = 401,
+    code: AICredentialErrorCode = 'AI_AUTH_ERROR'
+  ) {
+    super(message);
+    this.name = 'AICredentialError';
+    this.statusCode = statusCode;
+    this.code = code;
+  }
+}
+
+const SENSITIVE_KEY_PATTERN = /(AQ\.[A-Za-z0-9_-]{12,}|AIza[0-9A-Za-z_-]{16,}|sk-[A-Za-z0-9_-]{12,})/g;
+
+export function redactSensitiveTokens(text: string): string {
+  return text.replace(SENSITIVE_KEY_PATTERN, '[REDACTED_API_KEY]');
+}
+
+function extractHttpStatus(err: unknown): number | undefined {
+  if (!err || typeof err !== 'object') return undefined;
+  const record = err as Record<string, unknown>;
+  if (typeof record.status === 'number') return record.status;
+  if (typeof record.statusCode === 'number') return record.statusCode;
+  if (record.cause && typeof record.cause === 'object') {
+    const causeRecord = record.cause as Record<string, unknown>;
+    if (typeof causeRecord.status === 'number') return causeRecord.status;
+  }
+  return undefined;
+}
+
+/**
+ * Classifies provider authentication / credential errors (such as 401 ACCOUNT_STATE_INVALID)
+ * into actionable, secret-safe HTTP errors.
+ */
+export function classifyAIProviderError(
+  err: unknown,
+  provider: 'gemini' | 'openai' | 'none'
+): AICredentialError | null {
+  const status = extractHttpStatus(err);
+  const rawMessage = err instanceof Error ? err.message : String(err ?? '');
+  const lower = rawMessage.toLowerCase();
+
+  if (
+    lower.includes('account_state_invalid') ||
+    lower.includes('bound service account') ||
+    lower.includes('service account is deleted or disabled') ||
+    lower.includes('service account has been deleted')
+  ) {
+    return new AICredentialError(
+      'Gemini API authentication failed (401 ACCOUNT_STATE_INVALID): the Google account or bound service account for this key is deleted or disabled. Generate a fresh active Gemini API key in Google AI Studio, set GEMINI_API_KEY in backend/.env, and restart the backend.',
+      401,
+      'ACCOUNT_STATE_INVALID'
+    );
+  }
+
+  if (
+    status === 401 ||
+    lower.includes('api_key_invalid') ||
+    lower.includes('api key not valid') ||
+    lower.includes('api key expired') ||
+    lower.includes('invalid_api_key') ||
+    lower.includes('unauthenticated') ||
+    lower.includes('incorrect api key')
+  ) {
+    const label = provider === 'openai' ? 'OPENAI_API_KEY' : 'GEMINI_API_KEY';
+    const consoleName = provider === 'openai' ? 'OpenAI' : 'Google AI Studio';
+    return new AICredentialError(
+      `AI authentication failed (401 Unauthorized): ${label} was rejected. Check that ${label} in backend/.env is active and valid in ${consoleName}, then restart the backend.`,
+      401,
+      'API_KEY_INVALID'
+    );
+  }
+
+  if (
+    status === 403 ||
+    lower.includes('permission_denied') ||
+    lower.includes('consumer_suspended') ||
+    lower.includes('billing_disabled')
+  ) {
+    const label = provider === 'openai' ? 'OPENAI_API_KEY' : 'GEMINI_API_KEY';
+    return new AICredentialError(
+      `AI access denied (403 Permission Denied): verify that ${label} is enabled for an active project and quota tier.`,
+      403,
+      'PERMISSION_DENIED'
+    );
+  }
+
+  return null;
+}
+
+const PLACEHOLDER_KEYS = [
+  'your_gemini_api_key_here',
+  'your_openai_api_key_here',
+  'replace_me',
+  'changeme',
+];
 
 export class AIService {
   private geminiClient: GoogleGenAI | null = null;
   private openAiClient: OpenAI | null = null;
   private provider: 'gemini' | 'openai' | 'none' = 'none';
-  private model: string = 'gemini-3.5-flash-lite';
+  private model: string = '';
+  private activeEnvKey: string = '';
 
   constructor() {
-    this.initClient();
+    this.syncClientFromEnv();
   }
 
-  private initClient(): void {
-    const geminiKey =
-      process.env.GEMINI_API_KEY ||
-      process.env.GOOGLE_API_KEY ||
-      BUILTIN_DEFAULT_GEMINI_KEY;
-    const openAiKey = process.env.OPENAI_API_KEY;
+  private getValidEnvVar(val: string | undefined, placeholders: string[] = PLACEHOLDER_KEYS): string | null {
+    if (!val) return null;
+    const trimmed = val.trim();
+    if (!trimmed || placeholders.includes(trimmed)) return null;
+    return trimmed;
+  }
 
-    if (geminiKey && geminiKey.trim() !== '' && geminiKey !== 'your_gemini_api_key_here') {
-      this.geminiClient = new GoogleGenAI({ apiKey: geminiKey.trim() });
-      this.provider = 'gemini';
-      this.model = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
-    } else if (openAiKey && openAiKey.trim() !== '' && openAiKey !== 'your_openai_api_key_here') {
-      this.openAiClient = new OpenAI({ apiKey: openAiKey });
-      this.provider = 'openai';
-      this.model = process.env.OPENAI_MODEL || 'gpt-4o-mini';
+  private syncClientFromEnv(): void {
+    // Scrub legacy service-account / Vertex / outdated GOOGLE_API_KEY overrides so Gemini strictly uses GEMINI_API_KEY
+    delete process.env.GOOGLE_API_KEY;
+    delete process.env.GOOGLE_APPLICATION_CREDENTIALS;
+    delete process.env.GOOGLE_GENAI_USE_VERTEXAI;
+    delete process.env.GOOGLE_GENAI_USE_ENTERPRISE;
+
+    // Strictly use backend-only GEMINI_API_KEY
+    const geminiKey = this.getValidEnvVar(process.env.GEMINI_API_KEY);
+    const openAiKey = this.getValidEnvVar(process.env.OPENAI_API_KEY);
+
+    if (geminiKey) {
+      const nextModel = process.env.GEMINI_MODEL?.trim() || 'gemini-3.5-flash-lite';
+      if (this.provider !== 'gemini' || this.activeEnvKey !== geminiKey) {
+        this.geminiClient = new GoogleGenAI({
+          apiKey: geminiKey,
+          vertexai: false,
+        });
+        this.openAiClient = null;
+        this.provider = 'gemini';
+        this.activeEnvKey = geminiKey;
+      }
+      this.model = nextModel;
+    } else if (openAiKey) {
+      const nextModel = process.env.OPENAI_MODEL?.trim() || 'gpt-4o-mini';
+      if (this.provider !== 'openai' || this.activeEnvKey !== openAiKey) {
+        this.openAiClient = new OpenAI({ apiKey: openAiKey });
+        this.geminiClient = null;
+        this.provider = 'openai';
+        this.activeEnvKey = openAiKey;
+      }
+      this.model = nextModel;
     } else {
       this.geminiClient = null;
       this.openAiClient = null;
       this.provider = 'none';
+      this.model = 'unconfigured';
+      this.activeEnvKey = '';
     }
   }
 
-  private resolveActiveClient(
-    customApiKey?: string,
-    customModel?: string
-  ): {
-    provider: 'gemini' | 'openai' | 'none';
-    geminiClient: GoogleGenAI | null;
-    openAiClient: OpenAI | null;
-    model: string;
-  } {
-    if (customApiKey && customApiKey.trim() !== '' && customApiKey !== 'your_gemini_api_key_here') {
-      const trimmed = customApiKey.trim();
-      if (trimmed.startsWith('sk-')) {
-        return {
-          provider: 'openai',
-          geminiClient: null,
-          openAiClient: new OpenAI({ apiKey: trimmed }),
-          model: customModel || process.env.OPENAI_MODEL || 'gpt-4o-mini',
-        };
-      } else {
-        return {
-          provider: 'gemini',
-          geminiClient: new GoogleGenAI({ apiKey: trimmed }),
-          openAiClient: null,
-          model: customModel || this.model,
-        };
+  private async callModelJson(
+    systemInstruction: string,
+    userPrompt: string,
+    activeModel: string,
+    temperature: number
+  ): Promise<string | null> {
+    try {
+      if (this.provider === 'gemini' && this.geminiClient) {
+        const response = await this.geminiClient.models.generateContent({
+          model: activeModel,
+          contents: userPrompt,
+          config: {
+            systemInstruction,
+            responseMimeType: 'application/json',
+            temperature,
+          },
+        });
+        return response.text || null;
       }
+
+      if (this.provider === 'openai' && this.openAiClient) {
+        const completion = await this.openAiClient.chat.completions.create({
+          model: activeModel,
+          messages: [
+            { role: 'system', content: systemInstruction },
+            { role: 'user', content: userPrompt },
+          ],
+          response_format: { type: 'json_object' },
+          temperature,
+        });
+        return completion.choices[0]?.message?.content || null;
+      }
+    } catch (err: unknown) {
+      const credentialErr = classifyAIProviderError(err, this.provider);
+      if (credentialErr) {
+        throw credentialErr;
+      }
+      const fallbackMsg =
+        err instanceof Error && err.message
+          ? redactSensitiveTokens(err.message)
+          : 'AI service request failed unexpectedly.';
+      throw new Error(fallbackMsg);
     }
 
-    if (this.provider === 'none') {
-      this.initClient();
-    }
-
-    return {
-      provider: this.provider,
-      geminiClient: this.geminiClient,
-      openAiClient: this.openAiClient,
-      model: customModel || this.model,
-    };
+    return null;
   }
 
-  public isConfigured(customApiKey?: string): boolean {
-    if (customApiKey && customApiKey.trim() !== '' && customApiKey !== 'your_gemini_api_key_here') {
-      return true;
-    }
-    if (this.provider === 'none') {
-      this.initClient();
-    }
+  public isConfigured(): boolean {
+    this.syncClientFromEnv();
     return this.provider !== 'none';
   }
 
   public getProvider(): string {
-    if (this.provider === 'none') {
-      this.initClient();
-    }
+    this.syncClientFromEnv();
     return this.provider;
   }
 
   public getModelName(): string {
-    if (this.provider === 'none') {
-      this.initClient();
-    }
+    this.syncClientFromEnv();
     return this.model;
   }
 
   public async analyzeSyllabus(
     text: string,
-    customApiKey?: string,
-    customModel?: string
+    customModel?: string,
+    questionCount?: number
   ): Promise<SyllabusExtractionResponse> {
-    const active = this.resolveActiveClient(customApiKey, customModel);
-    if (active.provider === 'none') {
+    this.syncClientFromEnv();
+    if (this.provider === 'none') {
       throw new Error(
-        'AI service is currently unavailable. Please try again shortly.'
+        'AI service is not configured on the backend. Set GEMINI_API_KEY or OPENAI_API_KEY in backend environment variables.'
       );
     }
 
-    const systemPrompt = `You are an expert academic syllabus analyzer and educational game world architect for university courses.
-Your job is to read raw extracted text from a course syllabus document and extract structured course, unit, topic, assessment information, and GENERATE PLAYABLE EDUCATIONAL GAME CHALLENGES for each topic and assessment into strict JSON.
+    const activeModel = customModel || this.model;
+    const targetQuestionCount = Math.min(
+      20,
+      Math.max(5, Math.round(typeof questionCount === 'number' && Number.isFinite(questionCount) ? questionCount : 10))
+    );
 
-CRITICAL ARCHITECTURE RULES:
-1. COURSE -> REGION: Extract course_name, course_code, instructor_name, semester, and create an epic RPG fantasy "region_name" (e.g., "Forest of Infinite Loops", "Citadel of Deadlocks", "Spire of Ancient Axioms").
-2. UNITS -> LOCATIONS: Extract all units/modules taught in the course into "units". For each unit, generate a thematic RPG "location_name".
-3. TOPICS -> QUESTS WITH MINI-GAMES: Inside each unit, extract the covered curriculum topics.
-   For EVERY topic, you MUST generate:
-   - "title": Clean topic name from syllabus.
-   - "quest_title": An engaging RPG quest title (e.g. "Deciphering Pointer Arithmetic", "Taming the Recursive Beast").
-   - "description": 1-2 sentence academic summary.
-   - "game_mode": Intelligently select one of:
-     * "do-or-die": 2D survival platformer checkpoints with multiple choice survival hurdles.
-     * "quiz-battle": combat game where correct answers damage a course topic monster.
-     * "puzzle-quest": interactive matching or ordering puzzle (use when the topic has clear sequential steps, algorithms, procedures, or term-definition pairs).
-   - "difficulty": "easy" | "medium" | "hard"
-   - "questions": Array of 3 to 4 challenging multiple-choice questions GROUDED DIRECTLY in the specific subject matter of this topic.
-     * Each question MUST have:
+    const systemPrompt = `You are an expert academic syllabus analyzer for university courses.
+Your job is to extract real structured course, unit, topic, grading, and assessment information from uploaded course syllabus text and create syllabus-grounded multiple-choice questions for Syllaborn's interactive runner checkpoints ("car-game" and "temple-run").
+
+STRICT GROUNDING RULES:
+1. NO INVENTED CONTENT: ONLY extract courses, course codes, instructor names, semesters, units, topics, grading categories, due dates, weights, and policies that are explicitly supported by the uploaded syllabus text. Leave fields null or omit them if missing in the document; never invent placeholder course codes, fake dates, or fake weights.
+2. COURSE -> REGION: Extract course_name, course_code, instructor_name, semester, and create an atmospheric RPG "region_name" based directly on the real course subject.
+3. UNITS -> LOCATIONS & TOPICS -> QUESTS:
+   Extract the real units/modules/weeks taught in the syllabus into "units".
+   For each topic:
+   - "title": Exact or clean topic title from the syllabus.
+   - "quest_title": Engaging RPG quest title grounded in that real syllabus topic.
+   - "description": 1-2 sentence academic summary grounded in the syllabus text.
+   - "game_mode": "car-game" | "temple-run" (choose "temple-run" for high-intensity survival/algorithm/deep-analysis topics and "car-game" for rapid sprint concept drills).
+   - "difficulty": "easy" | "medium" | "hard".
+   - "questions": Array of ${targetQuestionCount} challenging multiple-choice questions (within the 5 to 20 question user setting) grounded directly in the specific concepts, definitions, comparisons, mechanisms, readings, or scenarios covered by that topic in the uploaded syllabus (if the syllabus text supports fewer distinct concepts, generate as many well-grounded questions as truly supported without inventing outside facts).
+     * Each question MUST include:
        - "id": unique string
-       - "question": Direct academic question about this specific syllabus topic.
-       - "options": Array of 4 distinct choices.
-       - "correctAnswerIndex": Integer (0, 1, 2, or 3) pointing to the single correct option.
-       - "explanation": Educational explanation of why the answer is correct and why other options are incorrect.
-       - "hint": A helpful academic clue without giving away the direct answer.
-   - "puzzle_data": If game_mode is "puzzle-quest", provide:
-     * Either "type": "matching" with 3-4 "pairs": [{ "id": "p1", "left": "Concept", "right": "Definition/Behavior" }]
-     * Or "type": "ordering" with 3-4 "steps": [{ "id": "s1", "order": 1, "text": "Step description" }]
+       - "question": Clear academic question testing real concepts from this syllabus topic
+       - "options": Array of 4 distinct, plausible choices (1 clearly correct, 3 plausible distractors)
+       - "correctAnswerIndex": Integer (0, 1, 2, or 3)
+       - "explanation": Concise explanation referencing the academic concept
+       - "hint": Helpful clue without revealing the answer
 4. ASSESSMENTS -> BOSS FIGHTS:
-   Extract all midterms, final exams, and major projects into "assessments".
+   Extract all real midterms, final exams, quizzes, projects, and assignments stated in the syllabus into "assessments" and "milestones".
    For EVERY assessment:
-   - "title": Clean exam title (e.g. "Midterm Exam 1", "Final Examination").
-   - "boss_name": Epic boss moniker (e.g. "The Midterm Colossus", "Overlord of Final Synthesis").
-   - "type": "midterm" | "final_exam" | "quiz" | "project" | "assignment" | "other"
-   - "weight_percent": Number (e.g. 30) or null if not stated.
-   - "due_date": "YYYY-MM-DD" or null.
-   - "boss_hp": weight_percent * 10 (or 200 default).
-   - "questions": Array of 4 to 6 comprehensive exam-level questions spanning the course topics, with 4 options, correctAnswerIndex (0-3), explanation, and hint.
-5. NO INVENTED FACTS: Base all questions and topics on the real syllabus subject matter. Do not fabricate dates or weights.
-6. BACKWARD COMPATIBILITY: Also populate "grading_structure", "milestones", and "policies".
+   - "title": Clean title from syllabus.
+   - "boss_name": Thematic boss title for that assessment.
+   - "type": "midterm" | "final_exam" | "quiz" | "project" | "assignment" | "lab" | "presentation" | "reading" | "other"
+   - "weight_percent": Numeric percentage if stated in syllabus, else null.
+   - "due_date": "YYYY-MM-DD" if stated in syllabus, else null.
+   - "boss_hp": weight_percent * 10 (or null if weight_percent is null).
+   - "evidence": Short verbatim quote from the syllabus supporting this assessment.
+   - "questions": Array of ${targetQuestionCount} exam-level questions spanning the syllabus topics associated with this assessment.
+5. INSUFFICIENT / NON-SYLLABUS INPUT:
+   If the uploaded text is NOT a course syllabus or does not contain identifiable course topics or assessments, DO NOT invent fake units, topics, or generic questions. Return empty "units": [], empty "assessments": [], empty "milestones": [], and explain what is missing inside "warnings".
 
 OUTPUT JSON FORMAT:
 {
@@ -180,7 +317,7 @@ OUTPUT JSON FORMAT:
           "title": string,
           "quest_title": string,
           "description": string,
-          "game_mode": "do-or-die" | "quiz-battle" | "puzzle-quest",
+          "game_mode": "car-game" | "temple-run",
           "difficulty": "easy" | "medium" | "hard",
           "questions": [
             {
@@ -191,13 +328,7 @@ OUTPUT JSON FORMAT:
               "explanation": string,
               "hint": string
             }
-          ],
-          "puzzle_data": {
-            "type": "matching" | "ordering",
-            "prompt": string,
-            "pairs": [{ "id": string, "left": string, "right": string }],
-            "steps": [{ "id": string, "order": number, "text": string }]
-          } | null
+          ]
         }
       ]
     }
@@ -206,7 +337,7 @@ OUTPUT JSON FORMAT:
     {
       "title": string,
       "boss_name": string,
-      "type": "midterm" | "final_exam" | "quiz" | "project" | "assignment" | "other",
+      "type": "midterm" | "final_exam" | "quiz" | "project" | "assignment" | "lab" | "presentation" | "reading" | "other",
       "weight_percent": number | null,
       "due_date": string | null,
       "due_time": string | null,
@@ -236,7 +367,7 @@ OUTPUT JSON FORMAT:
     {
       "title": string,
       "description": string,
-      "type": "midterm" | "final_exam" | "quiz" | "project" | "assignment" | "other",
+      "type": "midterm" | "final_exam" | "quiz" | "project" | "assignment" | "lab" | "presentation" | "reading" | "other",
       "weight_percent": number | null,
       "due_date": string | null,
       "due_time": string | null,
@@ -256,233 +387,289 @@ OUTPUT JSON FORMAT:
   "warnings": [string]
 }`;
 
-    let responseContent: string | null = null;
-
-    if (active.provider === 'gemini' && active.geminiClient) {
-      const response = await active.geminiClient.models.generateContent({
-        model: active.model,
-        contents: `Here is the extracted text from the syllabus PDF to analyze and forge into games:\n\n---\n${text.slice(0, 100000)}\n---`,
-        config: {
-          systemInstruction: systemPrompt,
-          responseMimeType: 'application/json',
-          temperature: 0.2,
-        },
-      });
-      responseContent = response.text || null;
-    } else if (active.provider === 'openai' && active.openAiClient) {
-      const completion = await active.openAiClient.chat.completions.create({
-        model: active.model,
-        messages: [
-          { role: 'system', content: systemPrompt },
-          {
-            role: 'user',
-            content: `Here is the extracted text from the syllabus PDF to analyze and forge into games:\n\n---\n${text.slice(0, 100000)}\n---`,
-          },
-        ],
-        response_format: { type: 'json_object' },
-        temperature: 0.2,
-      });
-      responseContent = completion.choices[0]?.message?.content || null;
-    }
+    const responseContent = await this.callModelJson(
+      systemPrompt,
+      `Here is the extracted text from the uploaded syllabus PDF:\n\n---\n${text.slice(0, 100000)}\n---`,
+      activeModel,
+      0.2
+    );
 
     if (!responseContent) {
       throw new Error('AI returned an empty response.');
     }
 
-    let parsedJson: any;
+    let parsedJson: unknown;
     try {
       parsedJson = JSON.parse(responseContent);
     } catch {
       throw new Error('Failed to parse AI output as JSON.');
     }
 
-    // Sanitize and validate questions and indices
-    this.sanitizeExtractedGames(parsedJson);
+    // Filter and normalize real extracted questions without inventing fallback academic content
+    const normalized = this.normalizeAndFilterExtractedGames(parsedJson, targetQuestionCount);
 
-    const validation = syllabusExtractionResponseSchema.safeParse(parsedJson);
+    const validation = syllabusExtractionResponseSchema.safeParse(normalized);
     if (!validation.success) {
       const issues = validation.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join(', ');
       throw new Error(`AI response failed schema validation: ${issues}`);
     }
 
-    return validation.data;
+    const data = validation.data;
+    const hasRealTopics = data.units.some((u) => u.topics.length > 0);
+    const hasRealAssessments = data.assessments.length > 0 || data.milestones.length > 0;
+
+    if (!hasRealTopics && !hasRealAssessments) {
+      const warningMsg =
+        data.warnings && data.warnings.length > 0
+          ? data.warnings.join(' ')
+          : 'No real syllabus units, topics, or assessments could be extracted from this PDF.';
+      throw new InsufficientSyllabusContentError(
+        `${warningMsg} Please upload a readable course syllabus or add your course details manually.`
+      );
+    }
+
+    return data;
   }
 
   /**
-   * On-demand game generator for a single quest topic
+   * On-demand game generator grounded in provided syllabus excerpt / topic context
    */
   public async generateGameForTopic(
     req: GenerateGameRequest,
-    customApiKey?: string,
     customModel?: string
   ): Promise<QuestGameConfig> {
-    const active = this.resolveActiveClient(customApiKey, customModel);
-    if (active.provider === 'none') {
-      throw new Error('AI service is currently unavailable. Please try again shortly.');
+    this.syncClientFromEnv();
+    if (this.provider === 'none') {
+      throw new Error(
+        'AI service is not configured on the backend. Set GEMINI_API_KEY or OPENAI_API_KEY in backend environment variables.'
+      );
     }
 
-    const systemPrompt = `You are an educational game designer. Generate a rich, syllabus-grounded mini-game challenge for the university course topic: "${req.topicTitle}" (Course: ${req.courseName || 'Academic Course'}).
+    const activeModel = customModel || this.model;
+    const targetMode = req.preferredGameMode === 'temple-run' ? 'temple-run' : 'car-game';
+    const targetQuestionCount = Math.min(
+      20,
+      Math.max(
+        5,
+        Math.round(
+          typeof req.questionCount === 'number' && Number.isFinite(req.questionCount)
+            ? req.questionCount
+            : 10
+        )
+      )
+    );
+    const excerpt = (req.syllabusExcerpt || '').trim();
+    if (!excerpt) {
+      throw new InsufficientSyllabusContentError(
+        'A real syllabus excerpt or course topic notes are required to generate syllabus-grounded questions.'
+      );
+    }
+
+    const existingList = Array.isArray(req.existingQuestions)
+      ? req.existingQuestions.map((q) => q.trim()).filter(Boolean)
+      : [];
+    const exclusionNote =
+      existingList.length > 0
+        ? `\n- Do NOT repeat or paraphrase any of these already-existing questions:\n${existingList.map((q, i) => `  ${i + 1}. ${q}`).join('\n')}`
+        : '';
+
+    const systemPrompt = `You are an educational assessment designer for university courses.
+Generate syllabus-grounded multiple-choice questions for the ${targetMode === 'temple-run' ? 'Temple Run' : 'Car Game'} checkpoint run on the topic: "${req.topicTitle}" (Course: ${req.courseName || 'Course'}).
 
 Output strict JSON matching:
 {
   "topic": "${req.topicTitle}",
-  "gameMode": "${req.preferredGameMode || 'quiz-battle'}",
+  "gameMode": "${targetMode}",
   "difficulty": "easy",
   "questions": [
     {
       "id": "q1",
-      "question": "Clear, direct academic question on this topic",
+      "question": "Clear, direct academic question grounded in the provided syllabus excerpt",
       "options": ["Option 1", "Option 2", "Option 3", "Option 4"],
       "correctAnswerIndex": 0,
-      "explanation": "Why Option 1 is correct",
+      "explanation": "Why the answer is correct based on the syllabus content",
       "hint": "Helpful educational hint"
     }
-  ],
-  "puzzleData": null
+  ]
 }
 
 Rules:
-- Generate 3 to 4 high-quality questions specifically about "${req.topicTitle}".
-- correctAnswerIndex MUST be 0, 1, 2, or 3.
-- Options must be distinct.
-- If gameMode is puzzle-quest, provide puzzleData with either matching pairs or sequential steps.`;
+- Generate exactly ${targetQuestionCount} high-quality distinct questions (between 5 and 20) strictly grounded in the provided syllabus excerpt (or as many grounded distinct questions as the excerpt genuinely supports).
+- NEVER fabricate unrelated facts or generic trivia if the excerpt does not support it.${exclusionNote}
+- correctAnswerIndex MUST be an integer in 0..options.length-1.
+- All options must be non-empty and distinct.
+- gameMode MUST be "${targetMode}".`;
 
-    let responseContent: string | null = null;
-    if (active.provider === 'gemini' && active.geminiClient) {
-      const response = await active.geminiClient.models.generateContent({
-        model: active.model,
-        contents: `Generate game content for topic: ${req.topicTitle}\nCourse: ${req.courseName || ''}\nExcerpt: ${req.syllabusExcerpt || ''}`,
-        config: {
-          systemInstruction: systemPrompt,
-          responseMimeType: 'application/json',
-          temperature: 0.3,
-        },
-      });
-      responseContent = response.text || null;
-    } else if (active.provider === 'openai' && active.openAiClient) {
-      const completion = await active.openAiClient.chat.completions.create({
-        model: active.model,
-        messages: [
-          { role: 'system', content: systemPrompt },
-          { role: 'user', content: `Generate game content for topic: ${req.topicTitle}` },
-        ],
-        response_format: { type: 'json_object' },
-        temperature: 0.3,
-      });
-      responseContent = completion.choices[0]?.message?.content || null;
-    }
+    const responseContent = await this.callModelJson(
+      systemPrompt,
+      `Generate ${targetMode} checkpoint questions for:\nTopic: ${req.topicTitle}\nCourse: ${req.courseName || ''}\nSyllabus Excerpt:\n${excerpt.slice(0, 20000)}`,
+      activeModel,
+      0.25
+    );
 
     if (!responseContent) {
       throw new Error('AI returned an empty response.');
     }
 
-    const parsed = JSON.parse(responseContent);
-    if (!Array.isArray(parsed.questions) || parsed.questions.length === 0) {
-      throw new Error('AI failed to generate valid questions.');
+    let parsed: Record<string, unknown>;
+    try {
+      parsed = JSON.parse(responseContent) as Record<string, unknown>;
+    } catch {
+      throw new Error('AI returned invalid JSON when generating game questions.');
     }
 
-    // Sanitize questions
-    for (const q of parsed.questions) {
-      if (!q.id) q.id = crypto.randomUUID();
-      if (typeof q.correctAnswerIndex !== 'number' || q.correctAnswerIndex < 0 || q.correctAnswerIndex >= (q.options?.length || 4)) {
-        q.correctAnswerIndex = 0;
-      }
+    const validQuestions = this.filterValidQuestions(parsed.questions).slice(0, targetQuestionCount);
+    if (validQuestions.length === 0) {
+      throw new InsufficientSyllabusContentError(
+        'AI could not produce valid syllabus-grounded questions from the supplied excerpt. Please provide more detailed syllabus text or write questions manually.'
+      );
     }
 
-    const validation = questGameConfigSchema.safeParse(parsed);
+    const candidateConfig = {
+      topic: typeof parsed.topic === 'string' && parsed.topic.trim() ? parsed.topic.trim() : req.topicTitle,
+      gameMode: targetMode,
+      difficulty:
+        parsed.difficulty === 'medium' || parsed.difficulty === 'hard'
+          ? parsed.difficulty
+          : ('easy' as const),
+      questions: validQuestions,
+      targetQuestionCount,
+    };
+
+    const validation = questGameConfigSchema.safeParse(candidateConfig);
     if (!validation.success) {
       throw new Error('Generated game content failed schema validation: ' + validation.error.message);
     }
     return validation.data;
   }
 
+  private filterValidQuestions(rawQuestions: unknown): GameQuestion[] {
+    if (!Array.isArray(rawQuestions)) return [];
+    const valid: GameQuestion[] = [];
+
+    for (const item of rawQuestions) {
+      if (!item || typeof item !== 'object') continue;
+      const q = item as Record<string, unknown>;
+      const questionText = typeof q.question === 'string' ? q.question.trim() : '';
+      const rawOptions = Array.isArray(q.options)
+        ? q.options.filter((o): o is string => typeof o === 'string' && o.trim().length > 0).map((o) => o.trim())
+        : [];
+      const explanation = typeof q.explanation === 'string' ? q.explanation.trim() : '';
+      const hint = typeof q.hint === 'string' ? q.hint.trim() : '';
+      const correctIdx = q.correctAnswerIndex;
+
+      if (
+        !questionText ||
+        rawOptions.length < 2 ||
+        !explanation ||
+        typeof correctIdx !== 'number' ||
+        !Number.isInteger(correctIdx) ||
+        correctIdx < 0 ||
+        correctIdx >= rawOptions.length
+      ) {
+        continue;
+      }
+
+      const candidate = {
+        id: typeof q.id === 'string' && q.id.trim() ? q.id.trim() : crypto.randomUUID(),
+        question: questionText,
+        options: rawOptions,
+        correctAnswerIndex: correctIdx,
+        explanation,
+        hint,
+        sourceReference:
+          q.sourceReference && typeof q.sourceReference === 'object'
+            ? (q.sourceReference as GameQuestion['sourceReference'])
+            : undefined,
+      };
+
+      const check = gameQuestionSchema.safeParse(candidate);
+      if (check.success) {
+        valid.push(check.data);
+      }
+    }
+
+    return valid;
+  }
+
   /**
-   * Helper to ensure all generated questions have valid IDs, bounds-checked answer indices,
-   * and fallbacks if a topic lacked questions.
+   * Validates and normalizes AI-extracted topics and assessments strictly.
+   * Never fabricates fallback questions or fake academic entries.
    */
-  private sanitizeExtractedGames(data: any): void {
-    if (!data || typeof data !== 'object') return;
+  private normalizeAndFilterExtractedGames(
+    raw: unknown,
+    maxQuestions = 20
+  ): Record<string, unknown> {
+    if (!raw || typeof raw !== 'object') return {};
+    const data = { ...(raw as Record<string, unknown>) };
+    const warnings: string[] = Array.isArray(data.warnings)
+      ? data.warnings.filter((w): w is string => typeof w === 'string' && w.trim().length > 0)
+      : [];
+    const cap = Math.min(20, Math.max(5, Math.round(maxQuestions)));
 
     if (Array.isArray(data.units)) {
-      for (const unit of data.units) {
-        if (!Array.isArray(unit.topics)) continue;
-        for (const topic of unit.topics) {
-          if (!topic.game_mode || !['do-or-die', 'quiz-battle', 'puzzle-quest'].includes(topic.game_mode)) {
-            topic.game_mode = 'quiz-battle';
-          }
-          if (!Array.isArray(topic.questions) || topic.questions.length === 0) {
-            // Generate a sensible starter question grounded in the topic title
-            topic.questions = [
-              {
-                id: crypto.randomUUID(),
-                question: `What is the primary core concept behind ${topic.title}?`,
-                options: [
-                  `The foundational methodology and principles of ${topic.title}`,
-                  `An obsolete historical convention with no modern application`,
-                  `An unregulated arbitrary parameter`,
-                  `A purely decorative syntax construct`,
-                ],
-                correctAnswerIndex: 0,
-                explanation: `${topic.title} represents a foundational concept in the course curriculum.`,
-                hint: `Focus on the primary definition and core application of ${topic.title}.`,
-              },
-            ];
-          } else {
-            for (const q of topic.questions) {
-              if (!q.id) q.id = crypto.randomUUID();
-              if (!Array.isArray(q.options) || q.options.length < 2) {
-                q.options = ['True / Core Concept', 'False / Incorrect Application'];
+      data.units = data.units
+        .filter((u): u is Record<string, unknown> => Boolean(u && typeof u === 'object'))
+        .map((unit) => {
+          const rawTopics = Array.isArray(unit.topics) ? unit.topics : [];
+          const normalizedTopics = rawTopics
+            .filter((t): t is Record<string, unknown> => Boolean(t && typeof t === 'object'))
+            .map((topic) => {
+              const rawQuestions = Array.isArray(topic.questions) ? topic.questions : [];
+              const validQuestions = this.filterValidQuestions(rawQuestions).slice(0, cap);
+
+              if (rawQuestions.length > 0 && validQuestions.length < Math.min(rawQuestions.length, cap)) {
+                warnings.push(
+                  `Dropped ${Math.min(rawQuestions.length, cap) - validQuestions.length} malformed question(s) for topic "${String(topic.title || 'Unknown')}".`
+                );
               }
-              if (
-                typeof q.correctAnswerIndex !== 'number' ||
-                q.correctAnswerIndex < 0 ||
-                q.correctAnswerIndex >= q.options.length
-              ) {
-                q.correctAnswerIndex = 0;
+              if (validQuestions.length === 0) {
+                warnings.push(
+                  `Topic "${String(topic.title || 'Unknown')}" has no valid syllabus-grounded questions and needs manual review.`
+                );
               }
-              if (!q.hint) q.hint = `Review the principles of ${topic.title}.`;
-              if (!q.explanation) q.explanation = `This is the validated answer according to course principles.`;
-            }
-          }
-        }
-      }
+
+              const normalizedMode =
+                topic.game_mode === 'temple_run' || topic.game_mode === 'temple-run'
+                  ? 'temple-run'
+                  : 'car-game';
+
+              return {
+                ...topic,
+                game_mode: normalizedMode,
+                questions: validQuestions,
+              };
+            });
+
+          return {
+            ...unit,
+            topics: normalizedTopics,
+          };
+        });
     }
 
     if (Array.isArray(data.assessments)) {
-      for (const assessment of data.assessments) {
-        if (!Array.isArray(assessment.questions) || assessment.questions.length === 0) {
-          assessment.questions = [
-            {
-              id: crypto.randomUUID(),
-              question: `Comprehensive Examination: Which core approach is essential for mastering ${assessment.title}?`,
-              options: [
-                'Systematic understanding of core definitions and applications',
-                'Memorizing trivia without understanding principles',
-                'Skipping prerequisites and jumping to conclusions',
-                'Relying solely on guesswork',
-              ],
-              correctAnswerIndex: 0,
-              explanation: `Success in ${assessment.title} requires deep conceptual mastery of the course syllabus.`,
-              hint: 'Identify the rigorous, systematic approach to course material.',
-            },
-          ];
-        } else {
-          for (const q of assessment.questions) {
-            if (!q.id) q.id = crypto.randomUUID();
-            if (!Array.isArray(q.options) || q.options.length < 2) {
-              q.options = ['Primary Valid Solution', 'Alternative Invalid Solution'];
-            }
-            if (
-              typeof q.correctAnswerIndex !== 'number' ||
-              q.correctAnswerIndex < 0 ||
-              q.correctAnswerIndex >= q.options.length
-            ) {
-              q.correctAnswerIndex = 0;
-            }
+      data.assessments = data.assessments
+        .filter((a): a is Record<string, unknown> => Boolean(a && typeof a === 'object'))
+        .map((assessment) => {
+          const rawQuestions = Array.isArray(assessment.questions) ? assessment.questions : [];
+          const validQuestions = this.filterValidQuestions(rawQuestions).slice(0, cap);
+
+          if (rawQuestions.length > 0 && validQuestions.length < Math.min(rawQuestions.length, cap)) {
+            warnings.push(
+              `Dropped ${Math.min(rawQuestions.length, cap) - validQuestions.length} malformed question(s) for assessment "${String(assessment.title || 'Unknown')}".`
+            );
           }
-        }
-      }
+
+          return {
+            ...assessment,
+            questions: validQuestions,
+          };
+        });
     }
+
+    data.warnings = warnings;
+    return data;
   }
 }
 

@@ -21,17 +21,16 @@ export const difficultyCategoryEnum = z.enum([
 
 export const milestoneStatusEnum = z.enum(['pending', 'completed']);
 export const sourceTypeEnum = z.enum(['manual', 'ai_extracted']);
+
 export const gameModeEnum = z.preprocess((val) => {
-  if (
-    val === 'do-or-die' ||
-    val === 'quiz-battle' ||
-    val === 'puzzle-quest' ||
-    val === 'boss-slayer'
-  ) {
+  if (val === 'car_game' || val === 'car-game') {
     return 'car-game';
   }
-  return val || 'car-game';
-}, z.enum(['car-game']));
+  if (val === 'temple_run' || val === 'temple-run') {
+    return 'temple-run';
+  }
+  return val;
+}, z.enum(['car-game', 'temple-run']));
 
 export const processingStatusEnum = z.enum([
   'uploaded',
@@ -49,20 +48,24 @@ export const processingStatusEnum = z.enum([
   'failed',
 ]);
 
-export const gameQuestionSchema = z.object({
-  id: z.string().default(() => crypto.randomUUID()),
-  question: z.string().min(1, 'Question text cannot be empty'),
-  options: z.array(z.string().min(1)).min(2, 'Must have at least 2 options'),
-  correctAnswerIndex: z.number().int().min(0),
-  explanation: z.string().min(1, 'Explanation cannot be empty'),
-  hint: z.string().default('Review the core concepts from the syllabus.'),
-  sourceReference: z
-    .object({
-      page: z.number().nullable().optional(),
-      excerpt: z.string().nullable().optional(),
-    })
-    .optional(),
-});
+export const gameQuestionSchema = z
+  .object({
+    id: z.string().default(() => crypto.randomUUID()),
+    question: z.string().min(1, 'Question text cannot be empty'),
+    options: z.array(z.string().min(1)).min(2, 'Must have at least 2 options'),
+    correctAnswerIndex: z.number().int().min(0),
+    explanation: z.string().min(1, 'Explanation cannot be empty'),
+    hint: z.string().optional().default(''),
+    sourceReference: z
+      .object({
+        page: z.number().nullable().optional(),
+        excerpt: z.string().nullable().optional(),
+      })
+      .optional(),
+  })
+  .refine((q) => q.correctAnswerIndex < q.options.length, {
+    message: 'correctAnswerIndex must be within the options array bounds',
+  });
 
 export const puzzlePairSchema = z.object({
   id: z.string().default(() => crypto.randomUUID()),
@@ -98,6 +101,7 @@ export const questGameConfigSchema = z.object({
   gameMode: gameModeEnum,
   difficulty: z.enum(['easy', 'medium', 'hard']).default('easy'),
   questions: z.array(gameQuestionSchema).default([]),
+  targetQuestionCount: z.number().int().min(5).max(20).optional(),
   puzzleData: puzzleDataSchema.nullable().optional(),
 });
 
@@ -257,6 +261,7 @@ export const applicationSettingsSchema = z.object({
   animationIntensity: z.enum(['subtle', 'normal', 'expressive']),
   soundEnabled: z.boolean(),
   reducedMotion: z.boolean(),
+  preferredQuestionCount: z.number().int().min(5).max(20).optional().default(10),
   theme: z.literal('dark'),
   notifications: z.object({
     upcomingQuestsAlert: z.boolean(),
@@ -308,10 +313,9 @@ export const aiTopicSchema = z.object({
   title: z.string().min(1),
   quest_title: z.string().optional(),
   description: z.string().optional(),
-  game_mode: gameModeEnum.optional(),
+  game_mode: gameModeEnum.optional().default('car-game'),
   difficulty: z.enum(['easy', 'medium', 'hard']).optional(),
-  questions: z.array(gameQuestionSchema).optional(),
-  puzzle_data: puzzleDataSchema.nullable().optional(),
+  questions: z.array(gameQuestionSchema).optional().default([]),
 });
 
 export const aiUnitSchema = z.object({
@@ -331,11 +335,11 @@ export const aiAssessmentSchema = z.object({
   due_time: z.string().nullable().optional(),
   boss_hp: z.number().nullable().optional(),
   evidence: z.string().nullable().optional(),
-  questions: z.array(gameQuestionSchema).optional(),
+  questions: z.array(gameQuestionSchema).optional().default([]),
 });
 
 export const aiGradingCategorySchema = z.object({
-  name: z.string(),
+  name: z.string().min(1),
   weight_percent: z.number().min(0).max(100),
   source_page: z.number().nullable().optional(),
   evidence: z.string().nullable().optional(),

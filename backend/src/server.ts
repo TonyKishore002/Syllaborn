@@ -1,4 +1,4 @@
-import 'dotenv/config';
+import './config/env.js';
 import express from 'express';
 import cors from 'cors';
 import rateLimit from 'express-rate-limit';
@@ -6,7 +6,6 @@ import { apiRouter } from './routes/api.routes.js';
 
 const app = express();
 const PORT = process.env.PORT || 3001;
-const FRONTEND_ORIGIN = process.env.FRONTEND_ORIGIN || 'http://localhost:5173';
 
 // Collect configured origins from environment variables
 const configuredOrigins = [
@@ -46,7 +45,7 @@ function isOriginAllowed(origin: string | undefined): boolean {
     return true;
   }
 
-  // Check Vercel production and preview domains (syllaborn and any .vercel.app deployment)
+  // Check Vercel production and preview domains
   try {
     const url = new URL(normalized);
     if (url.protocol === 'https:' && url.hostname.endsWith('.vercel.app')) {
@@ -73,13 +72,8 @@ app.use(
     methods: ['GET', 'POST', 'OPTIONS', 'HEAD'],
     allowedHeaders: [
       'Content-Type',
-      'Authorization',
       'Accept',
       'X-Requested-With',
-      'x-gemini-api-key',
-      'x-ai-api-key',
-      'X-Gemini-Api-Key',
-      'X-Ai-Api-Key',
     ],
     credentials: true,
   })

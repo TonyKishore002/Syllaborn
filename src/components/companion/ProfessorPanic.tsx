@@ -1,6 +1,6 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Sparkles, MessageSquare, X, Volume2, ShieldAlert } from 'lucide-react';
+import { Sparkles, X } from 'lucide-react';
 import { useSyllaborn } from '../../hooks/useSyllaborn';
 
 export type PanicMood = 'idle' | 'thinking' | 'confused' | 'worried' | 'cheering' | 'victory' | 'error';

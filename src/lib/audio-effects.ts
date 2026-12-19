@@ -281,6 +281,108 @@ class SoundFX {
       // Audio errors safely swallowed
     }
   }
+
+  // Tactile wooden/metallic dice clack cascade
+  public playDiceRoll() {
+    if (this.isMuted) return;
+    this.initContext();
+    if (!this.ctx) return;
+
+    try {
+      const clackTimes = [0.0, 0.1, 0.22, 0.36, 0.52, 0.72, 0.96, 1.24, 1.52];
+      clackTimes.forEach((offset, idx) => {
+        const osc = this.ctx!.createOscillator();
+        const gain = this.ctx!.createGain();
+        osc.type = 'triangle';
+        const baseFreq = 260 + (idx % 3) * 85;
+        osc.frequency.setValueAtTime(baseFreq, this.ctx!.currentTime + offset);
+        osc.frequency.exponentialRampToValueAtTime(110, this.ctx!.currentTime + offset + 0.055);
+
+        gain.gain.setValueAtTime(0.11, this.ctx!.currentTime + offset);
+        gain.gain.exponentialRampToValueAtTime(0.001, this.ctx!.currentTime + offset + 0.06);
+
+        osc.connect(gain);
+        gain.connect(this.ctx!.destination);
+
+        osc.start(this.ctx!.currentTime + offset);
+        osc.stop(this.ctx!.currentTime + offset + 0.065);
+      });
+    } catch {
+      // Audio errors safely swallowed
+    }
+  }
+
+  // Dice result reveal chime
+  public playDiceReveal() {
+    if (this.isMuted) return;
+    this.initContext();
+    if (!this.ctx) return;
+
+    try {
+      [587.33, 880].forEach((freq, idx) => {
+        const osc = this.ctx!.createOscillator();
+        const gain = this.ctx!.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, this.ctx!.currentTime + idx * 0.07);
+
+        gain.gain.setValueAtTime(0.13, this.ctx!.currentTime + idx * 0.07);
+        gain.gain.exponentialRampToValueAtTime(0.001, this.ctx!.currentTime + idx * 0.07 + 0.25);
+
+        osc.connect(gain);
+        gain.connect(this.ctx!.destination);
+
+        osc.start(this.ctx!.currentTime + idx * 0.07);
+        osc.stop(this.ctx!.currentTime + idx * 0.07 + 0.26);
+      });
+    } catch {
+      // Audio errors safely swallowed
+    }
+  }
+
+  // Crimson magic spell portal cast whoosh + arcane chime
+  public playRedSpell() {
+    if (this.isMuted) return;
+    this.initContext();
+    if (!this.ctx) return;
+
+    try {
+      const now = this.ctx.currentTime;
+
+      // Deep arcane swell rising smoothly into the portal flash
+      const swellOsc = this.ctx.createOscillator();
+      const swellGain = this.ctx.createGain();
+      swellOsc.type = 'triangle';
+      swellOsc.frequency.setValueAtTime(110, now);
+      swellOsc.frequency.exponentialRampToValueAtTime(293.66, now + 0.45);
+      swellOsc.frequency.exponentialRampToValueAtTime(146.83, now + 0.85);
+
+      swellGain.gain.setValueAtTime(0.001, now);
+      swellGain.gain.linearRampToValueAtTime(0.14, now + 0.28);
+      swellGain.gain.exponentialRampToValueAtTime(0.001, now + 0.9);
+
+      swellOsc.connect(swellGain);
+      swellGain.connect(this.ctx.destination);
+      swellOsc.start(now);
+      swellOsc.stop(now + 0.92);
+
+      // Mystical crystalline harmonic sparkles
+      [440, 523.25, 659.25, 880].forEach((freq, idx) => {
+        const osc = this.ctx!.createOscillator();
+        const gain = this.ctx!.createGain();
+        osc.type = 'sine';
+        const t = now + 0.12 + idx * 0.075;
+        osc.frequency.setValueAtTime(freq, t);
+        gain.gain.setValueAtTime(0.07, t);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.42);
+        osc.connect(gain);
+        gain.connect(this.ctx!.destination);
+        osc.start(t);
+        osc.stop(t + 0.44);
+      });
+    } catch {
+      // Audio errors safely swallowed
+    }
+  }
 }
 
 export const soundFX = new SoundFX();

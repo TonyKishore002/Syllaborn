@@ -65,7 +65,7 @@ describe('Storage Service: completeQuestWithGame and Idempotency', () => {
       bossHp: 200,
       xpReward: 200,
       status: 'pending',
-      sourceType: 'syllabus',
+      sourceType: 'ai_extracted',
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
     };
@@ -121,7 +121,7 @@ describe('Storage Service: completeQuestWithGame and Idempotency', () => {
       bossHp: null,
       xpReward: 50,
       status: 'pending',
-      sourceType: 'syllabus',
+      sourceType: 'ai_extracted',
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
     };
@@ -153,6 +153,7 @@ describe('Storage Service: completeQuestWithGame and Idempotency', () => {
     const topic: CourseTopic = {
       id: 'topic-dijkstra',
       unitId: 'unit-1',
+      courseId: 'course-1',
       title: "Dijkstra's Shortest Path Algorithm",
       questTitle: 'Path of the Shortest Route',
       description: 'Master Dijkstra priority queue implementation',
@@ -198,5 +199,81 @@ describe('Storage Service: completeQuestWithGame and Idempotency', () => {
     expect(replayResult?.alreadyCompleted).toBe(true);
     expect(replayResult?.xpAwarded).toBe(0);
     expect(storage.getProfile().totalXp).toBe(35);
+  });
+
+  it('re-awards XP accurately when a topic is reopened and completed again, while cleaning legacy API keys and migrating legacy modes', () => {
+    const unit: CourseUnit = {
+      id: 'unit-reopen',
+      courseId: 'course-1',
+      unitNumber: 1,
+      title: 'Memory Hierarchy',
+      locationName: 'Cache Fortress',
+      topics: [
+        {
+          id: 'topic-cache',
+          unitId: 'unit-reopen',
+          courseId: 'course-1',
+          title: 'Cache Coherence',
+          questTitle: 'Master Cache Coherence',
+          xpReward: 50,
+          status: 'pending',
+          gameConfig: {
+            questId: 'topic-cache',
+            topic: 'Cache Coherence',
+            gameMode: 'car-game',
+            questions: [
+              {
+                id: 'q-cache-1',
+                question: 'Which state indicates a clean exclusive line in MESI?',
+                options: ['Exclusive (E)', 'Modified (M)'],
+                correctAnswerIndex: 0,
+                explanation: 'Exclusive means clean and held in only one cache.',
+              },
+            ],
+          },
+        },
+      ],
+    };
+    storage.saveUnits([unit]);
+
+    const first = storage.completeQuestWithGame('topic-cache', 'topic', {
+      gameMode: 'car-game',
+      score: 100,
+    });
+    expect(first?.xpAwarded).toBe(50);
+    expect(storage.getProfile().totalXp).toBe(50);
+
+    // Reopen deducts 50 -> 0 XP
+    const reopened = storage.toggleTopicStatus('topic-cache');
+    expect(reopened?.xpAwarded).toBe(-50);
+    expect(storage.getProfile().totalXp).toBe(0);
+
+    // Completing again restores +50 XP once
+    const second = storage.completeQuestWithGame('topic-cache', 'topic', {
+      gameMode: 'car-game',
+      score: 100,
+    });
+    expect(second?.xpAwarded).toBe(50);
+    expect(storage.getProfile().totalXp).toBe(50);
+
+    // Legacy key cleanup + legacy mode migration cleanly preserving units
+    window.localStorage.setItem('syllaborn_gemini_api_key', 'legacy-secret-value');
+    const currentRaw = JSON.parse(window.localStorage.getItem('syllaborn:data:v1') || '{}');
+    currentRaw.units[0].topics[0].gameConfig.gameMode = 'do-or-die';
+    window.localStorage.setItem('syllaborn:data:v1', JSON.stringify(currentRaw));
+
+    (storage as any).memoryCache = null;
+    const reloaded = storage.load();
+    expect(window.localStorage.getItem('syllaborn_gemini_api_key')).toBeNull();
+    expect(reloaded.units).toHaveLength(1);
+    expect(reloaded.units?.[0].topics[0].gameConfig?.gameMode).toBe('car-game');
+
+    // Persisted temple-run mode is preserved without forcing to car-game
+    const trRaw = JSON.parse(window.localStorage.getItem('syllaborn:data:v1') || '{}');
+    trRaw.units[0].topics[0].gameConfig.gameMode = 'temple_run';
+    window.localStorage.setItem('syllaborn:data:v1', JSON.stringify(trRaw));
+    (storage as any).memoryCache = null;
+    const reloadedTempleRun = storage.load();
+    expect(reloadedTempleRun.units?.[0].topics[0].gameConfig?.gameMode).toBe('temple-run');
   });
 });

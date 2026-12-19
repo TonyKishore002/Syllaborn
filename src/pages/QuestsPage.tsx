@@ -1,27 +1,21 @@
 import React, { useState, useMemo } from 'react';
 import {
   Swords,
-  CheckCircle2,
   Clock,
-  Filter,
   Plus,
   FileUp,
-  Sparkles,
   Search,
-  BookOpen,
-  Check,
   Gamepad2,
   RotateCcw,
 } from 'lucide-react';
-import { Button } from '../components/ui/Button';
-import { Badge } from '../components/ui/Badge';
-import { Card } from '../components/ui/Card';
 import { EmptyState } from '../components/ui/EmptyState';
 import { SyllabusUploadModal } from '../components/syllabus/SyllabusUploadModal';
 import { MilestoneModal } from '../components/quests/MilestoneModal';
 import { PlayQuestModal, PlayableQuestItem } from '../components/game/PlayQuestModal';
+import { QuestionCountPicker } from '../components/game/QuestionCountPicker';
+import { clampQuestionCount } from '../lib/game-generator';
 import { useSyllaborn } from '../hooks/useSyllaborn';
-import { CourseTopic, Milestone } from '../types';
+import { Milestone } from '../types';
 
 interface DisplayQuest {
   id: string;
@@ -44,9 +38,10 @@ export const QuestsPage: React.FC = () => {
     courses,
     milestones,
     units,
-    toggleMilestone,
-    toggleTopic,
+    settings,
+    updateSettings,
   } = useSyllaborn();
+  const selectedQuestionCount = clampQuestionCount(settings.preferredQuestionCount);
 
   const [activeTab, setActiveTab] = useState<'active' | 'completed'>('active');
   const [selectedCourseId, setSelectedCourseId] = useState<string>('all');
@@ -269,8 +264,15 @@ export const QuestsPage: React.FC = () => {
           </button>
         </div>
 
-        {/* Course Filter & Search */}
-        <div className="flex items-center gap-2.5">
+        {/* Course Filter, Question Count & Search */}
+        <div className="flex flex-wrap items-center gap-2.5">
+          <QuestionCountPicker
+            variant="compact"
+            tone="valorant"
+            label="Qns (5–20)"
+            value={selectedQuestionCount}
+            onChange={(next) => updateSettings({ preferredQuestionCount: next })}
+          />
           {courses.length > 0 && (
             <select
               value={selectedCourseId}

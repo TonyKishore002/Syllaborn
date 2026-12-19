@@ -2,26 +2,24 @@ import React, { useState } from 'react';
 import {
   Settings as SettingsIcon,
   User,
-  Shield,
   Download,
   Upload,
   Trash2,
   Sparkles,
-  Volume2,
-  VolumeX,
   Eye,
   EyeOff,
   AlertTriangle,
   CheckCircle2,
-  FileText,
 } from 'lucide-react';
 import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
 import { Badge } from '../components/ui/Badge';
 import { ProfileModal } from '../components/profile/ProfileModal';
+import { QuestionCountPicker } from '../components/game/QuestionCountPicker';
+import { clampQuestionCount } from '../lib/game-generator';
 import { useSyllaborn } from '../hooks/useSyllaborn';
 import { exportBackupData, inspectBackupJson, restoreBackupData, BackupPreview } from '../lib/local-backup';
-import { ApplicationSettings, SyllabornDataDocument } from '../types';
+import { SyllabornDataDocument } from '../types';
 
 export const SettingsPage: React.FC = () => {
   const { profile, settings, updateSettings, resetData, refresh } = useSyllaborn();
@@ -42,10 +40,6 @@ export const SettingsPage: React.FC = () => {
 
   const handleCompanionToggle = () => {
     updateSettings({ companionVisibility: !settings.companionVisibility });
-  };
-
-  const handleSoundToggle = () => {
-    updateSettings({ soundEnabled: !settings.soundEnabled });
   };
 
   const handleReducedMotionToggle = () => {
@@ -193,6 +187,16 @@ export const SettingsPage: React.FC = () => {
             ))}
           </div>
         </div>
+
+        {/* Question Count Selection (5 to 20) */}
+        <QuestionCountPicker
+          variant="full"
+          tone="cosmic"
+          value={clampQuestionCount(settings.preferredQuestionCount)}
+          onChange={(next) => updateSettings({ preferredQuestionCount: next })}
+          label="Default Questions per Quest"
+          helperText="Choose the number of syllabus questions per game run (lowest 5, highest 20)."
+        />
 
         {/* Companion Visibility and Accessibility Toggles */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-3 border-t border-purple-500/15">

@@ -5,17 +5,11 @@ import {
   Plus,
   Search,
   FileUp,
-  Map,
   Trash2,
   Edit,
   Clock,
-  Sparkles,
-  CheckCircle2,
-  Percent,
 } from 'lucide-react';
 import { Button } from '../components/ui/Button';
-import { Badge } from '../components/ui/Badge';
-import { Card } from '../components/ui/Card';
 import { ProgressBar } from '../components/ui/ProgressBar';
 import { EmptyState } from '../components/ui/EmptyState';
 import { CourseModal } from '../components/courses/CourseModal';

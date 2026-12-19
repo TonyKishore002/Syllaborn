@@ -1,9 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import {
   User,
   Sparkles,
-  Calendar,
-  Globe,
   Building2,
   Check,
   ShieldAlert,
@@ -11,9 +9,6 @@ import {
   Download,
   Upload,
   Trash2,
-  Eye,
-  EyeOff,
-  CheckCircle2,
 } from 'lucide-react';
 import { Modal } from '../ui/Modal';
 import { Button } from '../ui/Button';
@@ -27,7 +22,33 @@ interface ProfileModalProps {
   isOnboarding?: boolean;
 }
 
+function getDefaultSemesterDates() {
+  const now = new Date();
+  const start = new Date(now.getFullYear(), now.getMonth(), 1).toISOString().split('T')[0];
+  const end = new Date(now.getFullYear(), now.getMonth() + 4, 15).toISOString().split('T')[0];
+  const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+  return { start, end, tz };
+}
+
 export const ProfileModal: React.FC<ProfileModalProps> = ({
+  isOpen,
+  onClose,
+  isOnboarding = false,
+}) => {
+  const { profile } = useSyllaborn();
+  if (!isOpen) return null;
+
+  return (
+    <ProfileModalInner
+      key={profile?.id || 'no-profile'}
+      isOpen={isOpen}
+      onClose={onClose}
+      isOnboarding={isOnboarding}
+    />
+  );
+};
+
+const ProfileModalInner: React.FC<ProfileModalProps> = ({
   isOpen,
   onClose,
   isOnboarding = false,
@@ -36,13 +57,16 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
 
   const [activeTab, setActiveTab] = useState<'profile' | 'settings'>('profile');
 
-  // Profile Form state
-  const [displayName, setDisplayName] = useState('');
-  const [characterName, setCharacterName] = useState('');
-  const [universityName, setUniversityName] = useState('');
-  const [semesterStartDate, setSemesterStartDate] = useState('');
-  const [semesterEndDate, setSemesterEndDate] = useState('');
-  const [timezone, setTimezone] = useState('');
+  const [displayName, setDisplayName] = useState(() => profile?.displayName || '');
+  const [characterName, setCharacterName] = useState(() => profile?.characterName || '');
+  const [universityName, setUniversityName] = useState(() => profile?.universityName || '');
+  const [semesterStartDate, setSemesterStartDate] = useState(
+    () => profile?.semesterStartDate || getDefaultSemesterDates().start
+  );
+  const [semesterEndDate, setSemesterEndDate] = useState(
+    () => profile?.semesterEndDate || getDefaultSemesterDates().end
+  );
+  const timezone = profile?.timezone || getDefaultSemesterDates().tz;
   const [errors, setErrors] = useState<Record<string, string>>({});
 
   // Backup state
@@ -51,24 +75,6 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
   const [importError, setImportError] = useState<string | null>(null);
   const [importSuccess, setImportSuccess] = useState<string | null>(null);
   const [isResetConfirmOpen, setIsResetConfirmOpen] = useState(false);
-
-  useEffect(() => {
-    if (profile) {
-      setDisplayName(profile.displayName || '');
-      setCharacterName(profile.characterName || '');
-      setUniversityName(profile.universityName || '');
-      setSemesterStartDate(profile.semesterStartDate || '');
-      setSemesterEndDate(profile.semesterEndDate || '');
-      setTimezone(profile.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC');
-    } else {
-      const now = new Date();
-      const start = new Date(now.getFullYear(), now.getMonth(), 1).toISOString().split('T')[0];
-      const end = new Date(now.getFullYear(), now.getMonth() + 4, 15).toISOString().split('T')[0];
-      setSemesterStartDate(start);
-      setSemesterEndDate(end);
-      setTimezone(Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC');
-    }
-  }, [profile, isOpen]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();

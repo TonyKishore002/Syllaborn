@@ -1,6 +1,5 @@
 import React, { useMemo } from 'react';
-import { Sparkles, Trophy, Flame } from 'lucide-react';
-import { Card } from '../components/ui/Card';
+import { Trophy, Flame } from 'lucide-react';
 import { ProgressBar } from '../components/ui/ProgressBar';
 import { useSyllaborn } from '../hooks/useSyllaborn';
 

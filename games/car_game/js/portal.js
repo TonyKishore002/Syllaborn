@@ -115,209 +115,151 @@
 
   const audio = new PortalAudio();
 
-  // Helper to ensure an expanded question count (at least 7 questions) for extended game duration and more powerboxes
-  function ensureExpandedQuestionCount(questions, topic) {
-    const list = Array.isArray(questions) ? [...questions] : [];
-    if (list.length >= 7) return list;
-
-    const topicUpper = (topic || 'COMPUTER SCIENCE').toUpperCase();
-    const fallbacks = [
-      {
-        question: `In ${topicUpper}, what is the primary role of data hazard forward/bypassing units in high-speed pipelines?`,
-        options: [
-          'Routing execution results directly to dependent instructions without stalling in memory writeback',
-          'Flushing the entire instruction queue whenever a conditional branch is evaluated',
-          'Duplicating CPU core register files for speculative execution',
-          'Increasing power dissipation across the ALU datapath',
-        ],
-        correctAnswerIndex: 0,
-        explanation: 'Forwarding / bypassing routes the computation result directly from ALU/MEM stages to dependent ALU inputs, eliminating RAW pipeline stalls.',
-        hint: 'Bypassing bypasses the standard register file write-read cycle.',
-      },
-      {
-        question: `Under ${topicUpper} memory hierarchy theory, what primary benefit does set-associative cache design offer over direct-mapped cache?`,
-        options: [
-          'Drastically mitigates conflict misses when multiple active memory lines map to the identical cache index',
-          'Eliminates all compulsory (cold-start) cache misses across all benchmark suites',
-          'Reduces tag comparator hardware complexity to zero',
-          'Decreases access latency below L1 register transfer times',
-        ],
-        correctAnswerIndex: 0,
-        explanation: 'Set associativity allows multiple cache lines per set, preventing alternating cache lines from repeatedly evicting each other.',
-        hint: 'Think about conflict misses vs capacity and compulsory misses.',
-      },
-      {
-        question: `When analyzing ${topicUpper} algorithmic performance, what characterizes an amortized time complexity analysis?`,
-        options: [
-          'Averaging the time taken per operation over a worst-case sequence of operations',
-          'Measuring the absolute maximum runtime of a single isolated execution call',
-          'Assuming all inputs follow a uniform random probability distribution',
-          'Measuring only memory consumption during recursive stack overflow',
-        ],
-        correctAnswerIndex: 0,
-        explanation: 'Amortized analysis guarantees the average performance of each operation in the worst-case sequence (e.g. dynamic array doubling).',
-        hint: 'Consider the classic dynamic array resize or splay tree guarantees.',
-      },
-      {
-        question: `In modern superscalar execution units relevant to ${topicUpper}, what is the primary purpose of the Reorder Buffer (ROB)?`,
-        options: [
-          'Enabling out-of-order execution while guaranteeing precise in-order retirement and exception handling',
-          'Compressing branch target addresses into 16-bit micro-op formats',
-          'Synchronizing multi-threaded GPU warp wavefronts across SIMD lanes',
-          'Converting CISC instructions into uncompressed microcode ROM routines',
-        ],
-        correctAnswerIndex: 0,
-        explanation: 'The Reorder Buffer allows instructions to execute speculatively out-of-order, committing state changes strictly in program order for precise interrupts.',
-        hint: 'In-order retirement preserves architectural correctness.',
-      },
-      {
-        question: `Regarding concurrency primitives in ${topicUpper}, what distinguishing property separates a compare-and-swap (CAS) atomic primitive from a standard mutex?`,
-        options: [
-          'CAS is a non-blocking lock-free hardware primitive that updates a memory location only if it holds an expected value',
-          'CAS puts the calling OS thread to sleep until a kernel signal wakes it',
-          'CAS requires two operating system context switches per operation',
-          'CAS can only be executed in single-core uniprocessor environments',
-        ],
-        correctAnswerIndex: 0,
-        explanation: 'CAS executes atomically in hardware without operating system kernel descheduling or context switching, underpinning lock-free data structures.',
-        hint: 'Lock-free vs blocking thread synchronization.',
-      },
-      {
-        question: `Within ${topicUpper} distributed and networked architectures, what does the CAP theorem state regarding partition tolerance?`,
-        options: [
-          'A distributed data store can simultaneously guarantee at most two of: Consistency, Availability, and Partition Tolerance',
-          'Network partitions can be mathematically eliminated using Byzantine fault consensus',
-          'Distributed caching guarantees zero latency across intercontinental WAN links',
-          'Data consistency increases linearly with the number of distributed replicas',
-        ],
-        correctAnswerIndex: 0,
-        explanation: 'Eric Brewer CAP theorem proves that in the presence of a network partition, a system must trade off consistency against availability.',
-        hint: 'Pick two out of C, A, and P during network splits.',
-      },
-      {
-        question: `In ${topicUpper} compiler optimization theory, what is Static Single Assignment (SSA) form specifically designed to simplify?`,
-        options: [
-          'Data-flow analysis and dead code elimination by ensuring every variable is defined exactly once',
-          'Translating machine binary code into human-readable source comments',
-          'Parallelizing serial loop iterations without dependency graph checks',
-          'Minimizing dynamic memory allocation on the runtime execution heap',
-        ],
-        correctAnswerIndex: 0,
-        explanation: 'SSA ensures every variable has exactly one definition site, greatly simplifying constant propagation, register allocation, and dead code elimination.',
-        hint: 'Every variable version is assigned exactly once (e.g. x1, x2).',
-      },
-    ];
-
-    while (list.length < 7) {
-      const idx = list.length;
-      const fb = fallbacks[idx % fallbacks.length];
-      list.push({ ...fb });
-    }
-    return list;
+  function isValidQuestion(q) {
+    return Boolean(
+      q &&
+        typeof q.question === 'string' &&
+        q.question.trim().length > 0 &&
+        Array.isArray(q.options) &&
+        q.options.length >= 2 &&
+        q.options.every((opt) => typeof opt === 'string' && opt.trim().length > 0) &&
+        Number.isInteger(q.correctAnswerIndex) &&
+        q.correctAnswerIndex >= 0 &&
+        q.correctAnswerIndex < q.options.length
+    );
   }
 
-  // 2. Resolve Syllabus Data
+  // 2. Resolve Syllabus Data (Strict - Zero Hardcoded Fallbacks)
   function resolveSyllabusData() {
     const parentConfig = window.__SYLLABORN_CONFIG__;
-    if (parentConfig && Array.isArray(parentConfig.questions) && parentConfig.questions.length > 0) {
+    const validQuestions =
+      parentConfig && Array.isArray(parentConfig.questions)
+        ? parentConfig.questions.filter(isValidQuestion)
+        : [];
+
+    if (
+      parentConfig &&
+      validQuestions.length > 0 &&
+      typeof parentConfig.sessionToken === 'string' &&
+      parentConfig.sessionToken.trim().length > 0 &&
+      typeof parentConfig.questId === 'string' &&
+      parentConfig.questId.trim().length > 0
+    ) {
       return {
-        topic: parentConfig.topic || 'SYLLABUS MODULE',
-        courseCode: parentConfig.courseCode || 'SYLL-101',
-        courseName: parentConfig.courseName || 'Core Curriculum',
-        questId: parentConfig.questId || 'quest-default',
-        questions: ensureExpandedQuestionCount(parentConfig.questions, parentConfig.topic),
+        isConfigured: true,
+        topic:
+          typeof parentConfig.topic === 'string' && parentConfig.topic.trim()
+            ? parentConfig.topic.trim()
+            : 'Syllabus Module',
+        courseCode:
+          typeof parentConfig.courseCode === 'string' && parentConfig.courseCode.trim()
+            ? parentConfig.courseCode.trim()
+            : 'COURSE',
+        courseName: typeof parentConfig.courseName === 'string' ? parentConfig.courseName : '',
+        questId: parentConfig.questId.trim(),
+        sessionToken: parentConfig.sessionToken.trim(),
+        questions: validQuestions,
       };
     }
 
-    // Default Academic Fallback Course (7 questions)
-    const defaultMipsQuestions = ensureExpandedQuestionCount([
-      {
-        question: 'In MIPS architecture, which register is hardwired to constant 0 and cannot be modified?',
-        options: ['$zero ($0)', '$at ($1)', '$v0 ($2)', '$ra ($31)'],
-        correctAnswerIndex: 0,
-        explanation: '$zero ($0) always returns constant zero in hardware. Writes to $0 are ignored, allowing easy zero-checks and register clears.',
-        hint: 'Look for the register named after the numerical value zero.',
-      },
-      {
-        question: 'Which MIPS pipeline hazard occurs when an instruction depends on the result of a previous instruction that has not yet committed?',
-        options: [
-          'Data Hazard (Read-After-Write)',
-          'Structural Hazard (Resource conflict)',
-          'Control Hazard (Branch misprediction)',
-          'Instruction Cache Miss',
-        ],
-        correctAnswerIndex: 0,
-        explanation: 'Data hazards occur when data dependencies between instructions stall the pipeline or require hardware forwarding.',
-        hint: 'It involves passing data values between ALU stages.',
-      },
-      {
-        question: 'In standard 5-stage RISC pipelines, what is the correct chronological sequence of pipeline stages?',
-        options: [
-          'IF (Fetch) -> ID (Decode) -> EX (Execute) -> MEM (Memory) -> WB (Writeback)',
-          'ID -> IF -> EX -> WB -> MEM',
-          'IF -> EX -> ID -> MEM -> WB',
-          'EX -> IF -> ID -> WB -> MEM',
-        ],
-        correctAnswerIndex: 0,
-        explanation: 'Classic 5-stage RISC: Instruction Fetch (IF), Instruction Decode (ID), Execute (EX), Memory Access (MEM), and Write Back (WB).',
-        hint: 'You must fetch before you can decode.',
-      },
-    ], 'MIPS Computer Architecture');
-
     return {
-      topic: 'MIPS Computer Architecture',
-      courseCode: 'MIPS-301',
-      courseName: 'Computer Architecture & Systems',
-      questId: 'quest-mips',
-      questions: defaultMipsQuestions,
+      isConfigured: false,
+      topic:
+        parentConfig && typeof parentConfig.topic === 'string' && parentConfig.topic.trim()
+          ? parentConfig.topic.trim()
+          : 'Unconfigured Quest',
+      courseCode:
+        parentConfig && typeof parentConfig.courseCode === 'string' ? parentConfig.courseCode : '',
+      courseName:
+        parentConfig && typeof parentConfig.courseName === 'string' ? parentConfig.courseName : '',
+      questId: parentConfig && typeof parentConfig.questId === 'string' ? parentConfig.questId : '',
+      sessionToken: '',
+      questions: [],
     };
   }
 
   let syllabusData = resolveSyllabusData();
-
-  // Listen for parent postMessage configuration
-  window.addEventListener('message', (ev) => {
-    if (ev.data && ev.data.type === 'SET_SYLLABORN_CONFIG') {
-      window.__SYLLABORN_CONFIG__ = ev.data.config;
-      syllabusData = resolveSyllabusData();
-      resetSuperboxState();
-    }
-  });
+  let configRejectedReason = '';
 
   // 3. Superbox & Question State
-  let currentQuestionIndex = 0;
+  let questionQueue = [];
   let isPortalModalOpen = false;
+  let currentAnsweredCorrect = false;
   let hasApproachedCurrentBox = false;
   let claimedBoxesCount = 0;
   let knowledgeScore = 0;
   let nextAllowedSuperboxDistance = SUPERBOX_CONFIG.FIRST_APPEARANCE_DIST;
   let activePowerKind = 'robot';
   let activeBoxRef = null;
+  let victoryDispatchedForRun = false;
+
+  function updateConfigErrorOverlay() {
+    const overlay = document.getElementById('syllabornConfigErrorOverlay');
+    const msgEl = document.getElementById('syllabornConfigErrorMsg');
+    if (!overlay) return;
+
+    if (syllabusData.isConfigured) {
+      overlay.style.display = 'none';
+      const vicModal = document.getElementById('syllabornVictoryModal');
+      if (vicModal) vicModal.style.display = 'none';
+      const portalModal = document.getElementById('syllabornPortalModal');
+      if (portalModal) portalModal.style.display = 'none';
+      return;
+    }
+
+    if (configRejectedReason) {
+      if (msgEl) msgEl.textContent = configRejectedReason;
+      overlay.style.display = 'flex';
+      if (window.__NEON_RUN__) {
+        window.__NEON_RUN__.pause();
+      }
+    }
+  }
 
   function resetSuperboxState() {
-    currentQuestionIndex = 0;
+    questionQueue = syllabusData.questions.map((_, idx) => idx);
     isPortalModalOpen = false;
+    currentAnsweredCorrect = false;
     hasApproachedCurrentBox = false;
     claimedBoxesCount = 0;
     knowledgeScore = 0;
+    victoryDispatchedForRun = false;
     const st = window.__NEON_RUN__ ? window.__NEON_RUN__.getState() : null;
     const curDist = st ? (st.distance || 0) : 0;
     nextAllowedSuperboxDistance = curDist + SUPERBOX_CONFIG.FIRST_APPEARANCE_DIST;
   }
 
+  resetSuperboxState();
+
+  // Listen for validated parent postMessage configuration (same-origin + parent source required)
+  window.addEventListener('message', (ev) => {
+    if (ev.origin !== window.location.origin) return;
+    if (window.parent && window.parent !== window && ev.source !== window.parent) return;
+    if (!ev.data || ev.data.type !== 'SET_SYLLABORN_CONFIG') return;
+
+    window.__SYLLABORN_CONFIG__ = ev.data.config;
+    syllabusData = resolveSyllabusData();
+    configRejectedReason = syllabusData.isConfigured
+      ? ''
+      : 'No valid syllabus questions were found for this quest. Add course questions in Syllaborn before racing.';
+    resetSuperboxState();
+    updateConfigErrorOverlay();
+  });
+
   // Expose portal API to window
   window.__SYLLABORN_PORTAL__ = {
     isQuestionRequired: function () {
-      return currentQuestionIndex < syllabusData.questions.length;
+      return syllabusData.isConfigured && questionQueue.length > 0;
     },
     // Called whenever the car hits a powerbox
     onSuperboxHit: function (box, power) {
-      if (isPortalModalOpen) return;
-      const activeQuestion = syllabusData.questions[currentQuestionIndex];
+      if (!syllabusData.isConfigured || isPortalModalOpen) return;
+      const activeIdx = questionQueue.length > 0 ? questionQueue[0] : -1;
+      const activeQuestion = activeIdx >= 0 ? syllabusData.questions[activeIdx] : null;
       const powerGranted = power || (window.__NEON_RUN__ && window.__NEON_RUN__.getState()?.power) || 'robot';
       activePowerKind = powerGranted;
 
-      if (activeQuestion && currentQuestionIndex < syllabusData.questions.length) {
+      if (activeQuestion) {
         // Allow 450ms so player sees and feels the instant transformation & audio impact
         setTimeout(() => {
           triggerSuperboxQuestion(activeQuestion, box, powerGranted);
@@ -325,10 +267,10 @@
       }
     },
     getCurrentQuestion: function () {
-      return syllabusData.questions[currentQuestionIndex] || null;
+      return questionQueue.length > 0 ? syllabusData.questions[questionQueue[0]] || null : null;
     },
     getCurrentIndex: function () {
-      return currentQuestionIndex;
+      return claimedBoxesCount;
     },
     getTotalQuestions: function () {
       return syllabusData.questions.length;
@@ -376,9 +318,7 @@
         <span id="portalHudLabel" style="font-weight: 800; color: #14d8f0; letter-spacing: 0.5px;">POWERBOX 1 / 7</span>
       </div>
       <div style="width: 1px; height: 16px; background: rgba(255,255,255,0.15);"></div>
-      <div id="portalHudTopic" style="color: #94a3b8; max-width: 200px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 11px;">
-        ${syllabusData.courseCode}: ${syllabusData.topic}
-      </div>
+      <div id="portalHudTopic" style="color: #94a3b8; max-width: 200px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 11px;"></div>
       <div style="width: 70px; height: 6px; background: rgba(255,255,255,0.1); border-radius: 999px; overflow: hidden;">
         <div id="portalProgressBar" style="width: 0%; height: 100%; background: linear-gradient(90deg, #14d8f0, #a855f7); transition: width 0.15s ease-out;"></div>
       </div>
@@ -524,7 +464,7 @@
           </div>
           <div style="display: flex; justify-content: space-between; border-top: 1px solid rgba(255,255,255,0.1); padding-top: 6px;">
             <span style="color: #c084fc;">Academic XP:</span>
-            <span style="color: #a855f7; font-weight: 800;">+60 XP Awarded ✓</span>
+            <span style="color: #a855f7; font-weight: 800;">Verified & Claimed on Quest Board ✓</span>
           </div>
         </div>
 
@@ -549,6 +489,33 @@
     `;
     document.body.appendChild(victoryModal);
 
+    // Missing / Invalid Syllabus Configuration Overlay
+    const errorOverlay = document.createElement('div');
+    errorOverlay.id = 'syllabornConfigErrorOverlay';
+    errorOverlay.style.cssText = `
+      position: absolute; inset: 0; z-index: 70;
+      background: rgba(7, 9, 24, 0.96); backdrop-filter: blur(16px);
+      display: none; align-items: center; justify-content: center; padding: 24px;
+      font-family: 'Chakra Petch', system-ui, sans-serif;
+    `;
+    errorOverlay.innerHTML = `
+      <div style="
+        max-width: 440px; width: 100%; border-radius: 28px;
+        background: #0B0F19; border: 2px solid rgba(244, 63, 94, 0.55);
+        box-shadow: 0 0 50px rgba(244, 63, 94, 0.25); padding: 28px;
+        text-align: center; color: #f8fafc;
+      ">
+        <div style="font-size: 40px; margin-bottom: 12px;">⚠️</div>
+        <h2 style="font-size: 20px; font-weight: 900; margin: 0 0 10px; color: #fb7185;">
+          Syllabus Questions Required
+        </h2>
+        <p id="syllabornConfigErrorMsg" style="font-size: 13px; color: #cbd5e1; line-height: 1.5; margin: 0;">
+          No valid syllabus questions were found for this quest.
+        </p>
+      </div>
+    `;
+    document.body.appendChild(errorOverlay);
+
     // Event listener for Clue button
     document.getElementById('pmBtnClue')?.addEventListener('click', () => {
       const clueBox = document.getElementById('pmClueBox');
@@ -559,7 +526,7 @@
 
     // Event listener for Continue button
     document.getElementById('pmBtnContinue')?.addEventListener('click', () => {
-      closePortalAndResume();
+      closePortalAndResume(currentAnsweredCorrect);
     });
 
     // Event listeners for Victory buttons
@@ -572,15 +539,10 @@
     });
 
     document.getElementById('vicBtnReturn')?.addEventListener('click', () => {
-      if (window.parent && window.parent !== window) {
-        window.parent.postMessage({
-          type: 'GAME_COMPLETE',
-          gameMode: 'car-game',
-          score: knowledgeScore,
-          questId: syllabusData.questId,
-        }, '*');
-      }
+      postVictoryToParent(true);
     });
+
+    updateConfigErrorOverlay();
   }
 
   // 5. Trigger Superbox Question Modal
@@ -613,29 +575,38 @@
     if (!modal || !portalTag || !qText || !optionsList) return;
 
     const totalQuestions = syllabusData.questions.length;
-    portalTag.textContent = `POWERBOX HIT! CHALLENGE ${currentQuestionIndex + 1} / ${totalQuestions}`;
+    portalTag.textContent = `POWERBOX HIT! CHALLENGE ${Math.min(claimedBoxesCount + 1, totalQuestions)} / ${totalQuestions}`;
     if (powerBadge) {
       powerBadge.textContent = `ARMED: ${powerLabel}`;
     }
     qText.textContent = question.question;
+    currentAnsweredCorrect = false;
 
     if (clueBox) {
       clueBox.style.display = 'none';
-      clueBox.innerHTML = `<strong>💡 Academic Hint:</strong> ${question.hint || 'Carefully analyze the theoretical definitions of this topic.'}`;
+      clueBox.replaceChildren();
+      const hintStrong = document.createElement('strong');
+      hintStrong.textContent = '💡 Academic Hint: ';
+      clueBox.appendChild(hintStrong);
+      clueBox.appendChild(
+        document.createTextNode(
+          question.hint || 'Analyze the syllabus concept carefully before locking your answer.'
+        )
+      );
     }
 
     if (feedbackBox) {
       feedbackBox.style.display = 'none';
-      feedbackBox.innerHTML = '';
+      feedbackBox.replaceChildren();
     }
 
     if (actionRow) {
       actionRow.style.display = 'none';
     }
 
-    // Populate multiple choice options
-    optionsList.innerHTML = '';
-    const optionLabels = ['A', 'B', 'C', 'D'];
+    // Populate multiple choice options safely (textContent prevents HTML injection)
+    optionsList.replaceChildren();
+    const optionLabels = ['A', 'B', 'C', 'D', 'E', 'F'];
 
     question.options.forEach((optText, optIdx) => {
       const btn = document.createElement('button');
@@ -648,15 +619,22 @@
         font-size: 13px; font-weight: 600; cursor: pointer;
         transition: all 0.2s ease;
       `;
-      btn.innerHTML = `
-        <span style="
-          display: inline-flex; align-items: center; justify-content: center;
-          width: 24px; height: 24px; border-radius: 8px;
-          background: rgba(20, 216, 240, 0.15); color: #14d8f0;
-          font-weight: 800; font-size: 11px; flex-shrink: 0;
-        ">${optionLabels[optIdx]}</span>
-        <span style="line-height: 1.4; padding-top: 2px;">${optText}</span>
+
+      const badgeSpan = document.createElement('span');
+      badgeSpan.style.cssText = `
+        display: inline-flex; align-items: center; justify-content: center;
+        width: 24px; height: 24px; border-radius: 8px;
+        background: rgba(20, 216, 240, 0.15); color: #14d8f0;
+        font-weight: 800; font-size: 11px; flex-shrink: 0;
       `;
+      badgeSpan.textContent = optionLabels[optIdx] || String(optIdx + 1);
+
+      const textSpan = document.createElement('span');
+      textSpan.style.cssText = 'line-height: 1.4; padding-top: 2px;';
+      textSpan.textContent = optText;
+
+      btn.appendChild(badgeSpan);
+      btn.appendChild(textSpan);
 
       btn.addEventListener('mouseenter', () => {
         if (!btn.disabled) {
@@ -694,6 +672,7 @@
 
     if (isCorrect) {
       audio.playCorrect();
+      currentAnsweredCorrect = true;
       selectedBtn.style.borderColor = '#10b981';
       selectedBtn.style.background = 'rgba(16, 185, 129, 0.22)';
 
@@ -723,17 +702,23 @@
         feedbackBox.style.background = 'rgba(16, 185, 129, 0.12)';
         feedbackBox.style.border = '1px solid rgba(16, 185, 129, 0.4)';
         feedbackBox.style.color = '#34d399';
-        feedbackBox.innerHTML = `
-          <div style="font-weight: 800; font-size: 13px; margin-bottom: 4px; display: flex; align-items: center; gap: 6px;">
-            <span>⚡</span> [${powerLabel}] SUPERCHARGED! +5s DURATION & 100% NITRO!
-          </div>
-          <div style="font-size: 11px; color: #a7f3d0; margin-bottom: 4px;">
-            ${question.explanation || 'Excellent syllabus mastery! Nitro replenished for maximum acceleration.'}
-          </div>
-          <div style="font-size: 10px; color: #6ee7b7; font-family: 'JetBrains Mono', monospace;">
-            +100 PTS • NITRO 100% FULL • POWER-UP AT MAX SURGE
-          </div>
-        `;
+        feedbackBox.replaceChildren();
+
+        const titleDiv = document.createElement('div');
+        titleDiv.style.cssText = 'font-weight: 800; font-size: 13px; margin-bottom: 4px; display: flex; align-items: center; gap: 6px;';
+        titleDiv.textContent = `⚡ [${powerLabel}] SUPERCHARGED! +5s DURATION & 100% NITRO!`;
+
+        const expDiv = document.createElement('div');
+        expDiv.style.cssText = 'font-size: 11px; color: #a7f3d0; margin-bottom: 4px;';
+        expDiv.textContent = question.explanation || 'Correct answer verified from your syllabus.';
+
+        const subDiv = document.createElement('div');
+        subDiv.style.cssText = "font-size: 10px; color: #6ee7b7; font-family: 'JetBrains Mono', monospace;";
+        subDiv.textContent = '+100 PTS • NITRO 100% FULL • POWER-UP AT MAX SURGE';
+
+        feedbackBox.appendChild(titleDiv);
+        feedbackBox.appendChild(expDiv);
+        feedbackBox.appendChild(subDiv);
       }
 
       if (actionRow) {
@@ -746,12 +731,13 @@
 
       // Auto-continue after 1.4 seconds if user doesn't click
       setTimeout(() => {
-        if (isPortalModalOpen) {
-          closePortalAndResume();
+        if (isPortalModalOpen && currentAnsweredCorrect) {
+          closePortalAndResume(true);
         }
       }, 1400);
     } else {
       audio.playWrong();
+      currentAnsweredCorrect = false;
       selectedBtn.style.borderColor = '#f43f5e';
       selectedBtn.style.background = 'rgba(244, 63, 94, 0.2)';
 
@@ -760,26 +746,39 @@
         feedbackBox.style.background = 'rgba(244, 63, 94, 0.12)';
         feedbackBox.style.border = '1px solid rgba(244, 63, 94, 0.4)';
         feedbackBox.style.color = '#fb7185';
-        feedbackBox.innerHTML = `
-          <div style="font-weight: 800; margin-bottom: 4px; display: flex; align-items: center; gap: 6px;">
-            <span>⚡</span> [${powerLabel}] ARMED • KNOWLEDGE CHECK REQUIRED
-          </div>
-          <div style="font-size: 11px; color: #fecdd3; margin-bottom: 8px;">
-            ${question.explanation || 'Review the clue above! Your superpower is active — answer correctly to supercharge its duration.'}
-          </div>
-          <div style="display: flex; gap: 8px; align-items: center;">
-            <button type="button" id="pmBtnRetry" style="
-              background: #e11d48; border: none; color: #fff; padding: 7px 16px;
-              border-radius: 8px; font-weight: bold; cursor: pointer; font-size: 11px;
-            ">Retry Question 🔄</button>
-            <button type="button" id="pmBtnResumeAnyway" style="
-              background: rgba(255, 255, 255, 0.15); border: 1px solid rgba(255, 255, 255, 0.2); color: #fff; padding: 7px 16px;
-              border-radius: 8px; font-weight: bold; cursor: pointer; font-size: 11px;
-            ">Continue with Power 🚀</button>
-          </div>
-        `;
+        feedbackBox.replaceChildren();
 
-        document.getElementById('pmBtnRetry')?.addEventListener('click', () => {
+        const titleDiv = document.createElement('div');
+        titleDiv.style.cssText = 'font-weight: 800; margin-bottom: 4px; display: flex; align-items: center; gap: 6px;';
+        titleDiv.textContent = `⚡ [${powerLabel}] ARMED • CORRECT ANSWER REQUIRED TO CLAIM CHECKPOINT`;
+
+        const expDiv = document.createElement('div');
+        expDiv.style.cssText = 'font-size: 11px; color: #fecdd3; margin-bottom: 8px;';
+        expDiv.textContent = question.explanation || 'Review the clue and try again — missed questions return on a later powerbox.';
+
+        const btnRow = document.createElement('div');
+        btnRow.style.cssText = 'display: flex; gap: 8px; align-items: center;';
+
+        const retryBtn = document.createElement('button');
+        retryBtn.type = 'button';
+        retryBtn.id = 'pmBtnRetry';
+        retryBtn.style.cssText = 'background: #e11d48; border: none; color: #fff; padding: 7px 16px; border-radius: 8px; font-weight: bold; cursor: pointer; font-size: 11px;';
+        retryBtn.textContent = 'Retry Question 🔄';
+
+        const resumeBtn = document.createElement('button');
+        resumeBtn.type = 'button';
+        resumeBtn.id = 'pmBtnResumeAnyway';
+        resumeBtn.style.cssText = 'background: rgba(255, 255, 255, 0.15); border: 1px solid rgba(255, 255, 255, 0.2); color: #fff; padding: 7px 16px; border-radius: 8px; font-weight: bold; cursor: pointer; font-size: 11px;';
+        resumeBtn.textContent = 'Defer & Drive On 🚀';
+
+        btnRow.appendChild(retryBtn);
+        btnRow.appendChild(resumeBtn);
+
+        feedbackBox.appendChild(titleDiv);
+        feedbackBox.appendChild(expDiv);
+        feedbackBox.appendChild(btnRow);
+
+        retryBtn.addEventListener('click', () => {
           allButtons.forEach((b) => {
             b.disabled = false;
             b.style.borderColor = 'rgba(255, 255, 255, 0.1)';
@@ -788,29 +787,74 @@
           feedbackBox.style.display = 'none';
         });
 
-        document.getElementById('pmBtnResumeAnyway')?.addEventListener('click', () => {
-          closePortalAndResume();
+        resumeBtn.addEventListener('click', () => {
+          closePortalAndResume(false);
         });
       }
     }
   }
 
+  function postVictoryToParent(requestClose) {
+    if (!window.parent || window.parent === window) return;
+    if (
+      !syllabusData.isConfigured ||
+      !syllabusData.questId ||
+      !syllabusData.sessionToken ||
+      syllabusData.questions.length === 0 ||
+      claimedBoxesCount !== syllabusData.questions.length
+    ) {
+      return;
+    }
+
+    if (!requestClose && victoryDispatchedForRun) return;
+    victoryDispatchedForRun = true;
+
+    window.parent.postMessage(
+      {
+        type: 'GAME_COMPLETE',
+        gameMode: 'car-game',
+        questId: syllabusData.questId,
+        sessionToken: syllabusData.sessionToken,
+        score: knowledgeScore,
+        questionsAnswered: claimedBoxesCount,
+        totalQuestions: syllabusData.questions.length,
+        completed: true,
+        requestClose: Boolean(requestClose),
+      },
+      window.location.origin
+    );
+  }
+
   // 7. Close Modal and Resume Racing with Active Power-Up
-  function closePortalAndResume() {
+  function closePortalAndResume(wasMastered) {
     const modal = document.getElementById('syllabornPortalModal');
     if (modal) modal.style.display = 'none';
     isPortalModalOpen = false;
-
-    currentQuestionIndex++;
     hasApproachedCurrentBox = false;
+
+    if (wasMastered) {
+      questionQueue.shift();
+    } else if (questionQueue.length > 0) {
+      // Re-queue missed question to a later powerbox so every syllabus question must be mastered
+      const deferredIndex = questionQueue.shift();
+      questionQueue.push(deferredIndex);
+      const st = window.__NEON_RUN__ ? window.__NEON_RUN__.getState() : null;
+      const curDist = st ? (st.distance || 0) : 0;
+      nextAllowedSuperboxDistance = curDist + SUPERBOX_CONFIG.INTERVAL_AFTER_SKIP;
+    }
 
     // Resume the game
     if (window.__NEON_RUN__) {
       window.__NEON_RUN__.resume();
     }
 
-    // If all questions are cleared, trigger circuit victory after exciting power-up run
-    if (currentQuestionIndex >= syllabusData.questions.length) {
+    // Only trigger circuit victory once all syllabus questions have been mastered
+    if (
+      syllabusData.isConfigured &&
+      questionQueue.length === 0 &&
+      syllabusData.questions.length > 0 &&
+      claimedBoxesCount === syllabusData.questions.length
+    ) {
       setTimeout(() => {
         triggerCircuitVictory();
       }, 4500);
@@ -819,6 +863,14 @@
 
   // 8. Circuit Victory
   function triggerCircuitVictory() {
+    if (
+      !syllabusData.isConfigured ||
+      questionQueue.length > 0 ||
+      claimedBoxesCount !== syllabusData.questions.length
+    ) {
+      return;
+    }
+
     if (window.__NEON_RUN__) {
       window.__NEON_RUN__.pause();
     }
@@ -835,15 +887,7 @@
     if (portalsEl) portalsEl.textContent = `${claimedBoxesCount} / ${syllabusData.questions.length} Powerboxes Claimed (100%)`;
 
     vicModal.style.display = 'flex';
-
-    if (window.parent && window.parent !== window) {
-      window.parent.postMessage({
-        type: 'GAME_COMPLETE',
-        gameMode: 'car-game',
-        score: knowledgeScore,
-        questId: syllabusData.questId,
-      }, '*');
-    }
+    postVictoryToParent(false);
   }
 
   // 9. Superbox Monitoring Loop (Ticks with Game Physics)
@@ -872,13 +916,18 @@
 
       if (!isPlaying || isPortalModalOpen) return;
 
-      const totalQuestions = syllabusData.questions.length;
-      if (currentQuestionIndex >= totalQuestions) {
+      if (!syllabusData.isConfigured) {
         if (hudBar) hudBar.style.display = 'none';
         return;
       }
 
-      const activeQuestion = syllabusData.questions[currentQuestionIndex];
+      const totalQuestions = syllabusData.questions.length;
+      if (questionQueue.length === 0) {
+        if (hudBar) hudBar.style.display = 'none';
+        return;
+      }
+
+      const activeQuestion = syllabusData.questions[questionQueue[0]];
       if (!activeQuestion) return;
 
       const carDist = state.distance || 0;
@@ -890,14 +939,16 @@
       const distText = document.getElementById('portalDistText');
       const progressBar = document.getElementById('portalProgressBar');
 
+      const displayNumber = Math.min(claimedBoxesCount + 1, totalQuestions);
+
       // Update radar distance text and progress
       if (carDist < nextAllowedSuperboxDistance) {
         const remainingDist = Math.max(0, nextAllowedSuperboxDistance - carDist);
-        if (hudLabel) hudLabel.textContent = `POWERBOX ${currentQuestionIndex + 1} / ${totalQuestions}`;
+        if (hudLabel) hudLabel.textContent = `POWERBOX ${displayNumber} / ${totalQuestions}`;
         if (hudTopic) hudTopic.textContent = `${syllabusData.courseCode}: ${syllabusData.topic}`;
         if (distText) distText.textContent = `${Math.round(remainingDist)}m`;
         if (progressBar) {
-          const prevDist = currentQuestionIndex === 0
+          const prevDist = claimedBoxesCount === 0
             ? 0
             : Math.max(0, nextAllowedSuperboxDistance - SUPERBOX_CONFIG.INTERVAL_AFTER_HIT);
           const segTotal = Math.max(25, nextAllowedSuperboxDistance - prevDist);
@@ -917,7 +968,7 @@
       }
 
       if (!activeBox) {
-        if (hudLabel) hudLabel.textContent = `POWERBOX ${currentQuestionIndex + 1} / ${totalQuestions}`;
+        if (hudLabel) hudLabel.textContent = `POWERBOX ${displayNumber} / ${totalQuestions}`;
         if (hudTopic) hudTopic.textContent = `${syllabusData.courseCode}: ${syllabusData.topic}`;
         if (distText) distText.textContent = `Approaching...`;
         if (progressBar) progressBar.style.width = `20%`;
@@ -935,7 +986,7 @@
       // Superbox is active ahead on the track
       const distAhead = Math.abs(activeBox.z);
 
-      if (hudLabel) hudLabel.textContent = `POWERBOX ${currentQuestionIndex + 1} / ${totalQuestions}`;
+      if (hudLabel) hudLabel.textContent = `POWERBOX ${displayNumber} / ${totalQuestions}`;
       if (hudTopic) hudTopic.textContent = `${syllabusData.courseCode}: ${syllabusData.topic}`;
       if (distText) distText.textContent = `${Math.max(1, Math.round(distAhead))}m`;
       if (progressBar) {
@@ -961,14 +1012,27 @@
     requestAnimationFrame(checkLoop);
   }
 
-  // Initialize once DOM is ready
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', () => {
-      createPortalUI();
-      startPortalMonitor();
-    });
-  } else {
+  function initPortal() {
     createPortalUI();
     startPortalMonitor();
+
+    if (window.parent && window.parent !== window) {
+      window.parent.postMessage({ type: 'CAR_GAME_READY' }, window.location.origin);
+    }
+
+    setTimeout(() => {
+      if (!syllabusData.isConfigured && !configRejectedReason) {
+        configRejectedReason =
+          'No valid syllabus questions were received from Syllaborn. Launch this game from a configured course topic or exam boss.';
+        updateConfigErrorOverlay();
+      }
+    }, 1800);
+  }
+
+  // Initialize once DOM is ready
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initPortal);
+  } else {
+    initPortal();
   }
 })();

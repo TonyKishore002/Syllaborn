@@ -4,8 +4,6 @@ import {
   selectIntelligentGameMode,
   validateGameConfig,
   sanitizeGameConfig,
-  generateFallbackGameConfig,
-  generateFallbackQuestions,
 } from '../../src/lib/game-generator';
 import { getProfessorPanicComment } from '../../src/lib/professor-panic';
 import { Course, CourseUnit, CourseTopic, Milestone, QuestGameConfig } from '../../src/types';
@@ -266,18 +264,7 @@ describe('End-to-End Academic Game Quest Lifecycle', () => {
     expect(updatedBoss?.status).toBe('completed');
   });
 
-  it('Scenario: Car Game fallback configuration generation', () => {
-    const config = generateFallbackGameConfig(
-      'Bubble Sort Algorithm Steps',
-      'Algorithms',
-      'car-game'
-    );
-
-    expect(config.gameMode).toBe('car-game');
-    expect(config.questions.length).toBeGreaterThanOrEqual(3);
-  });
-
-  it('Scenario: Input validation and schema error resilience', () => {
+  it('Scenario: Input validation and sanitizer strictly drop malformed questions without fabricating answers', () => {
     // 1. Empty topic rejection
     expect(validateGameConfig({ topic: '', questions: [], gameMode: 'car-game' })).toBe(false);
 
@@ -291,13 +278,14 @@ describe('End-to-End Academic Game Quest Lifecycle', () => {
             question: 'What is G?',
             options: ['9.8', '10'],
             correctAnswerIndex: 99, // out of range!
+            explanation: 'Earth gravity acceleration is approximately 9.8 m/s^2.',
           },
         ],
         gameMode: 'car-game',
       })
     ).toBe(false);
 
-    // 3. Sanitizer recovery
+    // 3. Sanitizer rejects out-of-range answers cleanly rather than rewriting answer keys
     const sanitized = sanitizeGameConfig({
       topic: 'Faulty Config',
       questions: [
@@ -305,15 +293,17 @@ describe('End-to-End Academic Game Quest Lifecycle', () => {
           id: 'q1',
           question: 'What is 1+1?',
           options: ['2', '3'],
-          correctAnswerIndex: 10, // will be clamped to 0
-          explanation: '',
+          correctAnswerIndex: 10,
+          explanation: 'Arithmetic addition.',
           hint: '',
         },
       ],
       gameMode: 'car-game',
     });
 
-    expect(sanitized.sanitizedConfig.questions[0].correctAnswerIndex).toBe(0);
+    expect(sanitized.valid).toBe(false);
+    expect(sanitized.sanitizedConfig.questions).toHaveLength(0);
+    expect(validateGameConfig(sanitized.sanitizedConfig)).toBe(false);
   });
 
   it('Scenario: Neon Circuit Car Game Mode and Knowledge Portal Clearing', () => {

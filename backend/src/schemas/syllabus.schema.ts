@@ -1,46 +1,41 @@
 import { z } from 'zod';
 
-export const gameQuestionSchema = z.object({
-  id: z.string().default(() => crypto.randomUUID()),
-  question: z.string().min(1, 'Question text cannot be empty'),
-  options: z.array(z.string().min(1)).min(2, 'Must provide at least 2 options'),
-  correctAnswerIndex: z.number().int().min(0),
-  explanation: z.string().min(1, 'Explanation cannot be empty'),
-  hint: z.string().default('Think about the fundamental course principles!'),
-  sourceReference: z
-    .object({
-      page: z.number().nullable().optional(),
-      excerpt: z.string().nullable().optional(),
-    })
-    .optional(),
-});
+export const gameModeSchema = z.preprocess((val) => {
+  if (val === 'car_game' || val === 'car-game') return 'car-game';
+  if (val === 'temple_run' || val === 'temple-run') return 'temple-run';
+  return val;
+}, z.enum(['car-game', 'temple-run']));
 
-export const puzzlePairSchema = z.object({
-  id: z.string().default(() => crypto.randomUUID()),
-  left: z.string().min(1),
-  right: z.string().min(1),
-});
+export const gameQuestionSchema = z
+  .object({
+    id: z.string().default(() => crypto.randomUUID()),
+    question: z.string().min(1, 'Question text cannot be empty'),
+    options: z.array(z.string().min(1)).min(2, 'Must provide at least 2 options'),
+    correctAnswerIndex: z.number().int().min(0),
+    explanation: z.string().min(1, 'Explanation cannot be empty'),
+    hint: z.string().optional().default(''),
+    sourceReference: z
+      .object({
+        page: z.number().nullable().optional(),
+        excerpt: z.string().nullable().optional(),
+      })
+      .optional(),
+  })
+  .refine((q) => q.correctAnswerIndex < q.options.length, {
+    message: 'correctAnswerIndex must be within the options array bounds',
+  });
 
-export const puzzleStepSchema = z.object({
-  id: z.string().default(() => crypto.randomUUID()),
-  order: z.number().int(),
-  text: z.string().min(1),
-});
-
-export const puzzleDataSchema = z.object({
-  type: z.enum(['matching', 'ordering']),
-  prompt: z.string().min(1),
-  pairs: z.array(puzzlePairSchema).optional(),
-  steps: z.array(puzzleStepSchema).optional(),
-});
+export const MIN_QUESTIONS_PER_QUEST = 5;
+export const MAX_QUESTIONS_PER_QUEST = 20;
+export const DEFAULT_QUESTIONS_PER_QUEST = 10;
 
 export const questGameConfigSchema = z.object({
   questId: z.string().optional(),
   topic: z.string().min(1),
-  gameMode: z.enum(['do-or-die', 'quiz-battle', 'puzzle-quest', 'boss-slayer']),
+  gameMode: gameModeSchema,
   difficulty: z.enum(['easy', 'medium', 'hard']).default('easy'),
-  questions: z.array(gameQuestionSchema).default([]),
-  puzzleData: puzzleDataSchema.nullable().optional(),
+  questions: z.array(gameQuestionSchema).min(1, 'At least one syllabus question is required'),
+  targetQuestionCount: z.number().int().min(MIN_QUESTIONS_PER_QUEST).max(MAX_QUESTIONS_PER_QUEST).optional(),
 });
 
 export const analyzeRequestSchema = z.object({
@@ -51,6 +46,13 @@ export const analyzeRequestSchema = z.object({
   options: z
     .object({
       detailLevel: z.enum(['standard', 'thorough']).optional(),
+      questionCount: z
+        .number()
+        .int()
+        .min(MIN_QUESTIONS_PER_QUEST, `Minimum question count is ${MIN_QUESTIONS_PER_QUEST}`)
+        .max(MAX_QUESTIONS_PER_QUEST, `Maximum question count is ${MAX_QUESTIONS_PER_QUEST}`)
+        .optional()
+        .default(DEFAULT_QUESTIONS_PER_QUEST),
     })
     .optional(),
 });
@@ -59,12 +61,23 @@ export const generateGameRequestSchema = z.object({
   topicTitle: z.string().min(1),
   courseName: z.string().optional(),
   unitTitle: z.string().optional(),
-  preferredGameMode: z.enum(['do-or-die', 'quiz-battle', 'puzzle-quest', 'boss-slayer']).optional(),
-  syllabusExcerpt: z.string().optional(),
+  preferredGameMode: gameModeSchema.optional().default('car-game'),
+  questionCount: z
+    .number()
+    .int()
+    .min(MIN_QUESTIONS_PER_QUEST, `Minimum question count is ${MIN_QUESTIONS_PER_QUEST}`)
+    .max(MAX_QUESTIONS_PER_QUEST, `Maximum question count is ${MAX_QUESTIONS_PER_QUEST}`)
+    .optional()
+    .default(DEFAULT_QUESTIONS_PER_QUEST),
+  syllabusExcerpt: z
+    .string()
+    .min(20, 'Please include real syllabus text or notes (at least 20 characters) for grounded question generation.')
+    .optional(),
+  existingQuestions: z.array(z.string().min(1)).max(50).optional(),
 });
 
 export const extractedGradingCategorySchema = z.object({
-  name: z.string(),
+  name: z.string().min(1),
   weight_percent: z.number().min(0).max(100),
   source_page: z.number().nullable().optional(),
   evidence: z.string().nullable().optional(),
@@ -97,10 +110,9 @@ export const extractedTopicSchema = z.object({
   title: z.string().min(1),
   quest_title: z.string().optional(),
   description: z.string().optional(),
-  game_mode: z.enum(['do-or-die', 'quiz-battle', 'puzzle-quest']).optional().default('quiz-battle'),
+  game_mode: gameModeSchema.optional().default('car-game'),
   difficulty: z.enum(['easy', 'medium', 'hard']).optional().default('easy'),
   questions: z.array(gameQuestionSchema).optional().default([]),
-  puzzle_data: puzzleDataSchema.nullable().optional(),
 });
 
 export const extractedUnitSchema = z.object({
@@ -156,7 +168,6 @@ export const syllabusExtractionResponseSchema = z.object({
 });
 
 export type GameQuestion = z.infer<typeof gameQuestionSchema>;
-export type PuzzleData = z.infer<typeof puzzleDataSchema>;
 export type QuestGameConfig = z.infer<typeof questGameConfigSchema>;
 export type AnalyzeRequest = z.infer<typeof analyzeRequestSchema>;
 export type GenerateGameRequest = z.infer<typeof generateGameRequestSchema>;

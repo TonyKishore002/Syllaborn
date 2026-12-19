@@ -1,4 +1,4 @@
-import { DifficultyCategory, Milestone, MilestoneType } from '../types';
+import { DifficultyCategory, MilestoneType } from '../types';
 
 export const XP_REWARDS: Record<MilestoneType, number> = {
   assignment: 50,

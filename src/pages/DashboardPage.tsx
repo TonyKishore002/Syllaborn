@@ -1,32 +1,44 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   FileUp,
   Gamepad2,
-  Swords,
-  ShieldAlert,
-  Sparkles,
-  ArrowRight,
   Play,
 } from 'lucide-react';
 import { SyllabusUploadModal } from '../components/syllabus/SyllabusUploadModal';
 import { PlayQuestModal, PlayableQuestItem } from '../components/game/PlayQuestModal';
+import { DiceRollModal } from '../components/game/DiceRollModal';
+import { QuestionCountPicker } from '../components/game/QuestionCountPicker';
+import { SwordsmanGhostStage } from '../components/home/SwordsmanGhostStage';
+import { clampQuestionCount } from '../lib/game-generator';
+import {
+  collectPlayableQuestCandidates,
+  rollDiceForQuestLaunch,
+  DiceRollOutcome,
+} from '../lib/dice-launcher';
+import { soundFX } from '../lib/audio-effects';
 import { useSyllaborn } from '../hooks/useSyllaborn';
 import { CourseTopic } from '../types';
 
 export const DashboardPage: React.FC = () => {
   const navigate = useNavigate();
   const {
-    profile,
     courses,
     milestones,
     units,
     levelInfo,
+    settings,
+    updateSettings,
   } = useSyllaborn();
+  const selectedQuestionCount = clampQuestionCount(settings.preferredQuestionCount);
 
   const [isUploadModalOpen, setIsUploadModalOpen] = useState(false);
   const [isPlayModalOpen, setIsPlayModalOpen] = useState(false);
   const [selectedQuestForPlay, setSelectedQuestForPlay] = useState<PlayableQuestItem | null>(null);
+  const [playLaunchNonce, setPlayLaunchNonce] = useState(0);
+  const [diceOutcome, setDiceOutcome] = useState<DiceRollOutcome | null>(null);
+  const [isDiceModalOpen, setIsDiceModalOpen] = useState(false);
+  const [diceRollNonce, setDiceRollNonce] = useState(0);
 
   // Compile all pending quests
   const pendingMilestones = useMemo(
@@ -149,6 +161,7 @@ export const DashboardPage: React.FC = () => {
       status: quest.status,
       gameConfig,
     });
+    setPlayLaunchNonce((n) => n + 1);
     setIsPlayModalOpen(true);
   };
 
@@ -157,12 +170,32 @@ export const DashboardPage: React.FC = () => {
       setIsUploadModalOpen(true);
       return;
     }
-    if (nextUpQuest) {
-      handlePlayQuest(nextUpQuest);
+
+    const candidates = collectPlayableQuestCandidates(courses, milestones, units);
+    const rolled = rollDiceForQuestLaunch(candidates);
+    if (!rolled) {
+      navigate('/quests');
       return;
     }
-    navigate('/quests');
+
+    soundFX.playDiceRoll();
+    setDiceOutcome(rolled);
+    setDiceRollNonce((n) => n + 1);
+    setIsDiceModalOpen(true);
   };
+
+  const handleDiceCancel = useCallback(() => {
+    setIsDiceModalOpen(false);
+    setDiceOutcome(null);
+  }, []);
+
+  const handleDiceComplete = useCallback((outcome: DiceRollOutcome) => {
+    setIsDiceModalOpen(false);
+    setDiceOutcome(null);
+    setSelectedQuestForPlay(outcome.quest);
+    setPlayLaunchNonce((n) => n + 1);
+    setIsPlayModalOpen(true);
+  }, []);
 
   return (
     <div className="relative w-full min-h-screen flex flex-col justify-between p-4 sm:p-8 lg:p-12 pt-2 sm:pt-3 lg:pt-3 pb-20 sm:pb-24 select-none overflow-hidden bg-[#070405] m-0 border-0">
@@ -183,14 +216,8 @@ export const DashboardPage: React.FC = () => {
       {/* Atmospheric Red Underglow & Embers rising from bottom */}
       <div className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-[#FF4655]/25 via-[#FF4655]/08 to-transparent pointer-events-none z-1" />
 
-      {/* Omen Character Cutout (High Resolution) */}
-      <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-2 overflow-hidden">
-        <img
-          src="/assets/omen-character.png"
-          alt="Omen Hero"
-          className="h-[75%] sm:h-[82%] max-h-[720px] w-auto object-contain object-bottom drop-shadow-[0_20px_50px_rgba(0,0,0,0.95)]"
-        />
-      </div>
+      {/* Shadow Swordsman Center Stage (Red Ghost + Smoke + Fog + Fire Summon) */}
+      <SwordsmanGhostStage />
 
       {/* Vignette overlay on sides */}
       <div className="absolute inset-0 bg-gradient-to-r from-[#070405]/80 via-transparent to-[#070405]/80 pointer-events-none z-3" />
@@ -233,7 +260,7 @@ export const DashboardPage: React.FC = () => {
           <button
             type="button"
             onClick={() => setIsUploadModalOpen(true)}
-            className="px-3.5 sm:px-5 py-2 sm:py-2.5 rounded-xl bg-black/60 hover:bg-[#FF4655]/20 text-[#F5EBE0] hover:text-[#FF4655] font-tech font-bold uppercase tracking-wider text-[11px] sm:text-xs backdrop-blur-md transition-all flex items-center gap-2 cursor-pointer shadow-[0_4px_16px_rgba(0,0,0,0.6)] shrink-0"
+            className="px-3.5 sm:px-5 py-2 sm:py-2.5 rounded-xl bg-black/75 hover:bg-[#FF4655]/20 text-[#F5EBE0] hover:text-[#FF4655] font-tech font-bold uppercase tracking-wider text-[11px] sm:text-xs transition-all flex items-center gap-2 cursor-pointer shadow-[0_4px_16px_rgba(0,0,0,0.6)] shrink-0"
           >
             <FileUp className="w-4 h-4 text-[#FF4655]" />
             <span>UPLOAD SYLLABUS PDF</span>
@@ -283,7 +310,7 @@ export const DashboardPage: React.FC = () => {
       <div className="relative z-10 w-full space-y-4 pt-4">
         {/* Next Mission Preview (Border-Free) */}
         {nextUpQuest && (
-          <div className="flex items-center justify-between gap-3 px-4 py-2 rounded-xl bg-black/60 backdrop-blur-md max-w-xl mx-auto shadow-[0_4px_20px_rgba(0,0,0,0.8)]">
+          <div className="flex items-center justify-between gap-3 px-4 py-2 rounded-xl bg-black/78 max-w-xl mx-auto shadow-[0_4px_20px_rgba(0,0,0,0.8)]">
             <div className="flex items-center gap-2.5 min-w-0">
               <div className="w-2 h-2 rounded-full bg-[#FF4655] shrink-0 shadow-[0_0_8px_#FF4655]" />
               <span className="text-[10px] font-tech text-[#FF4655] font-bold uppercase tracking-widest shrink-0">
@@ -309,8 +336,15 @@ export const DashboardPage: React.FC = () => {
           </div>
         )}
 
-        {/* Tactical Action Button */}
-        <div className="flex items-center justify-center">
+        {/* Question Count Selector + Tactical Action Button */}
+        <div className="flex flex-col items-center justify-center gap-2.5">
+          <QuestionCountPicker
+            variant="compact"
+            tone="valorant"
+            label="Questions (5–20)"
+            value={selectedQuestionCount}
+            onChange={(next) => updateSettings({ preferredQuestionCount: next })}
+          />
           <button
             type="button"
             onClick={handlePrimaryDeploy}
@@ -337,8 +371,19 @@ export const DashboardPage: React.FC = () => {
         onClose={() => setIsUploadModalOpen(false)}
       />
 
+      {/* Dice Roll Game/Quest Randomizer Modal */}
+      <DiceRollModal
+        isOpen={isDiceModalOpen}
+        outcome={diceOutcome}
+        rollNonce={diceRollNonce}
+        questionCount={selectedQuestionCount}
+        onCancel={handleDiceCancel}
+        onComplete={handleDiceComplete}
+      />
+
       {/* Interactive Mini-Game Quest Play Modal */}
       <PlayQuestModal
+        key={playLaunchNonce}
         isOpen={isPlayModalOpen}
         onClose={() => {
           setIsPlayModalOpen(false);

@@ -1,11 +1,9 @@
-import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
 import {
   getApiBaseUrl,
   checkBackendHealth,
   requestSyllabusAnalysis,
-  getStoredGeminiApiKey,
-  setStoredGeminiApiKey,
-  GEMINI_API_KEY_STORAGE_KEY,
+  requestTopicGameGeneration,
 } from '../../src/services/ai-client.service';
 
 describe('ai-client.service: API Base URL and Production Safeguards', () => {
@@ -175,56 +173,99 @@ describe('ai-client.service: API Base URL and Production Safeguards', () => {
       expect(res.error).toBe('API key not configured');
     });
 
-    it('transmits custom x-gemini-api-key header and body apiKey when configured', async () => {
+    it('never transmits API key headers or apiKey body fields from the browser', async () => {
       const fetchSpy = vi.fn().mockResolvedValue({
         ok: true,
-        json: async () => ({ success: true, data: { course_name: 'Test Course', units: [], assessments: [] } }),
+        json: async () => ({
+          success: true,
+          data: { course_name: 'Test Course', units: [], assessments: [] },
+        }),
       } as any);
       global.fetch = fetchSpy;
 
-      await requestSyllabusAnalysis('Syllabus content', {
+      await requestSyllabusAnalysis('Syllabus content with modules and exams', {
         baseUrl: '',
         isDev: false,
-        apiKey: 'AQ.TestCustomKey123',
       });
 
-      expect(fetchSpy).toHaveBeenCalledWith(
-        '/api/analyze-syllabus',
-        expect.objectContaining({
-          headers: expect.objectContaining({
-            'x-gemini-api-key': 'AQ.TestCustomKey123',
-          }),
-          body: expect.stringContaining('"apiKey":"AQ.TestCustomKey123"'),
-        })
-      );
+      expect(fetchSpy).toHaveBeenCalledTimes(1);
+      const [url, init] = fetchSpy.mock.calls[0];
+      expect(url).toBe('/api/analyze-syllabus');
+      expect(init.headers).not.toHaveProperty('x-gemini-api-key');
+      expect(init.headers).not.toHaveProperty('x-ai-api-key');
+      expect(String(init.body)).not.toContain('apiKey');
+    });
+
+    it('clamps requested questionCount between 5 and 20 when calling /api/analyze-syllabus', async () => {
+      const fetchSpy = vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({
+          success: true,
+          data: { course_name: 'Bio 101', units: [], assessments: [] },
+        }),
+      } as any);
+      global.fetch = fetchSpy;
+
+      await requestSyllabusAnalysis('Biology 101 syllabus text with cell modules', {
+        baseUrl: '',
+        isDev: false,
+        questionCount: 2,
+      });
+      expect(JSON.parse(String(fetchSpy.mock.calls[0][1].body)).options).toEqual({
+        questionCount: 5,
+      });
+
+      await requestSyllabusAnalysis('Biology 101 syllabus text with cell modules', {
+        baseUrl: '',
+        isDev: false,
+        questionCount: 40,
+      });
+      expect(JSON.parse(String(fetchSpy.mock.calls[1][1].body)).options).toEqual({
+        questionCount: 20,
+      });
     });
   });
 
-  describe('Gemini API Key Local Storage helpers', () => {
-    let mockStore: Record<string, string> = {};
-
-    beforeEach(() => {
-      mockStore = {};
-      (global as any).window = {
-        localStorage: {
-          getItem: (key: string) => mockStore[key] || null,
-          setItem: (key: string, val: string) => {
-            mockStore[key] = String(val);
+  describe('requestTopicGameGeneration', () => {
+    it('posts syllabus excerpt to /api/generate-game without secret headers', async () => {
+      const mockConfig = {
+        topic: 'Binary Search Trees',
+        gameMode: 'car-game',
+        questions: [
+          {
+            question: 'What is the average lookup time in a balanced BST?',
+            options: ['O(1)', 'O(log n)', 'O(n)'],
+            correctAnswerIndex: 1,
+            explanation: 'Balanced height is logarithmic.',
           },
-          removeItem: (key: string) => {
-            delete mockStore[key];
-          },
-        },
+        ],
       };
-    });
 
-    it('saves and retrieves Gemini API key from localStorage', () => {
-      setStoredGeminiApiKey('MOCK_GEMINI_KEY_ABC123');
-      expect(getStoredGeminiApiKey()).toBe('MOCK_GEMINI_KEY_ABC123');
+      const fetchSpy = vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({ success: true, data: mockConfig }),
+      } as any);
+      global.fetch = fetchSpy;
 
-      setStoredGeminiApiKey('');
-      expect(window.localStorage.getItem(GEMINI_API_KEY_STORAGE_KEY)).toBeNull();
-      expect(getStoredGeminiApiKey().length).toBeGreaterThan(10);
+      const res = await requestTopicGameGeneration(
+        {
+          topicTitle: 'Binary Search Trees',
+          courseName: 'Algorithms',
+          questionCount: 16,
+          syllabusExcerpt: 'Covered balanced BSTs, rotations, and search complexity.',
+          existingQuestions: ['Existing BST question?'],
+        },
+        { baseUrl: '', isDev: false }
+      );
+
+      expect(res.success).toBe(true);
+      expect(res.data?.gameMode).toBe('car-game');
+      const [url, init] = fetchSpy.mock.calls[0];
+      expect(url).toBe('/api/generate-game');
+      expect(init.headers).not.toHaveProperty('x-gemini-api-key');
+      const parsedBody = JSON.parse(String(init.body));
+      expect(parsedBody.existingQuestions).toEqual(['Existing BST question?']);
+      expect(parsedBody.questionCount).toBe(16);
     });
   });
 });

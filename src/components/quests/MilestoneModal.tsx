@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import {
   Sparkles,
   Swords,
@@ -39,38 +39,42 @@ export const MilestoneModal: React.FC<MilestoneModalProps> = ({
   milestoneToEdit,
   defaultCourseId,
 }) => {
+  if (!isOpen) return null;
+
+  return (
+    <MilestoneModalInner
+      key={`${milestoneToEdit?.id || 'new-milestone'}:${defaultCourseId || ''}`}
+      isOpen={isOpen}
+      onClose={onClose}
+      milestoneToEdit={milestoneToEdit}
+      defaultCourseId={defaultCourseId}
+    />
+  );
+};
+
+const MilestoneModalInner: React.FC<MilestoneModalProps> = ({
+  isOpen,
+  onClose,
+  milestoneToEdit,
+  defaultCourseId,
+}) => {
   const { courses, saveMilestone, deleteMilestone, toggleMilestone, logActivity } = useSyllaborn();
 
-  const [title, setTitle] = useState('');
-  const [description, setDescription] = useState('');
-  const [courseId, setCourseId] = useState(defaultCourseId || courses[0]?.id || '');
-  const [milestoneType, setMilestoneType] = useState<MilestoneType>('assignment');
-  const [dueDate, setDueDate] = useState('');
-  const [dueTime, setDueTime] = useState('');
-  const [weightPercent, setWeightPercent] = useState<number | null>(null);
+  const [title, setTitle] = useState(() => milestoneToEdit?.title || '');
+  const [description, setDescription] = useState(() => milestoneToEdit?.description || '');
+  const [courseId, setCourseId] = useState(
+    () => milestoneToEdit?.courseId || defaultCourseId || courses[0]?.id || ''
+  );
+  const [milestoneType, setMilestoneType] = useState<MilestoneType>(
+    () => milestoneToEdit?.milestoneType || 'assignment'
+  );
+  const [dueDate, setDueDate] = useState(() => milestoneToEdit?.dueDate || '');
+  const [dueTime, setDueTime] = useState(() => milestoneToEdit?.dueTime || '');
+  const [weightPercent, setWeightPercent] = useState<number | null>(
+    () => milestoneToEdit?.weightPercent ?? null
+  );
   const [error, setError] = useState<string | null>(null);
   const [isPlayModalOpen, setIsPlayModalOpen] = useState(false);
-
-  useEffect(() => {
-    if (milestoneToEdit) {
-      setTitle(milestoneToEdit.title);
-      setDescription(milestoneToEdit.description || '');
-      setCourseId(milestoneToEdit.courseId);
-      setMilestoneType(milestoneToEdit.milestoneType);
-      setDueDate(milestoneToEdit.dueDate || '');
-      setDueTime(milestoneToEdit.dueTime || '');
-      setWeightPercent(milestoneToEdit.weightPercent ?? null);
-    } else {
-      setTitle('');
-      setDescription('');
-      setCourseId(defaultCourseId || courses[0]?.id || '');
-      setMilestoneType('assignment');
-      setDueDate('');
-      setDueTime('');
-      setWeightPercent(null);
-    }
-    setError(null);
-  }, [milestoneToEdit, defaultCourseId, courses, isOpen]);
 
   const bossHp = calculateBossHp(weightPercent);
   const difficulty = determineDifficultyCategory(milestoneType, weightPercent);

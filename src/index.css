@@ -953,3 +953,256 @@ aside.fx-texture-overlay {
   background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
   z-index: 1;
 }
+
+/* ==========================================================================
+   3D Tactical Fate Die Stage (LET'S BEGIN Random Launcher)
+   ========================================================================== */
+.dice-scene {
+  width: 112px;
+  height: 112px;
+  perspective: 720px;
+}
+
+.dice-cube {
+  width: 100%;
+  height: 100%;
+  position: relative;
+  transform-style: preserve-3d;
+  transition: transform 1.85s cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: transform;
+}
+
+.dice-face {
+  position: absolute;
+  inset: 0;
+  border-radius: 20px;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(3, 1fr);
+  padding: 16px;
+  align-items: center;
+  justify-items: center;
+  backface-visibility: hidden;
+  background: linear-gradient(145deg, #251916 0%, #100908 100%);
+  border: 2px solid rgba(255, 70, 85, 0.55);
+  box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.7);
+}
+
+.dice-face-car {
+  border-color: rgba(34, 211, 238, 0.65);
+  box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.7);
+}
+
+.dice-face-1 { transform: rotateY(0deg) translateZ(56px); }
+.dice-face-2 { transform: rotateY(90deg) translateZ(56px); }
+.dice-face-3 { transform: rotateX(90deg) translateZ(56px); }
+.dice-face-4 { transform: rotateX(-90deg) translateZ(56px); }
+.dice-face-5 { transform: rotateY(-90deg) translateZ(56px); }
+.dice-face-6 { transform: rotateY(180deg) translateZ(56px); }
+
+.dice-pip {
+  width: 15px;
+  height: 15px;
+  border-radius: 9999px;
+}
+
+.dice-pip-car {
+  background: radial-gradient(circle at 35% 35%, #ecfeff, #06b6d4);
+  box-shadow: 0 0 10px rgba(34, 211, 238, 0.9);
+}
+
+.dice-pip-temple {
+  background: radial-gradient(circle at 35% 35%, #fef3c7, #ff4655);
+  box-shadow: 0 0 10px rgba(255, 70, 85, 0.9);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dice-cube {
+    transition-duration: 0.2s;
+  }
+}
+
+/* ==========================================================================
+   Center Swordsman Red Ghost, Smoke, Fog & Fire Summon (Landing -> Home)
+   Everything else on the Home page loads normally while the center Swordsman
+   materializes as a spectral red ghost through smoke, fog, and rising fire.
+   ========================================================================== */
+@keyframes swordsman-solidify {
+  0% {
+    opacity: 0.08;
+    transform: translate3d(0, 18px, 0) scale(1.06);
+    filter: brightness(1.5) contrast(1.15) saturate(2.4) hue-rotate(-38deg)
+      drop-shadow(0 0 38px rgba(255, 40, 65, 0.95));
+  }
+  35% {
+    opacity: 0.62;
+    transform: translate3d(0, 8px, 0) scale(1.03);
+    filter: brightness(1.2) saturate(1.8) hue-rotate(-22deg)
+      drop-shadow(0 0 30px rgba(255, 70, 85, 0.85));
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+    filter: drop-shadow(0 20px 50px rgba(0, 0, 0, 0.95));
+  }
+}
+
+@keyframes swordsman-red-ghost-echo {
+  0% {
+    opacity: 0;
+    transform: translate3d(-10px, 14px, 0) scale(1.08);
+  }
+  20% {
+    opacity: 0.78;
+    transform: translate3d(8px, -4px, 0) scale(1.13);
+  }
+  55% {
+    opacity: 0.48;
+    transform: translate3d(-6px, -16px, 0) scale(1.16);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(0, -28px, 0) scale(1.2);
+  }
+}
+
+@keyframes swordsman-smoke-left {
+  0% {
+    opacity: 0;
+    transform: translate3d(20px, 30px, 0) scale(0.55) rotate(-8deg);
+  }
+  22% {
+    opacity: 0.82;
+  }
+  68% {
+    opacity: 0.5;
+    transform: translate3d(-44px, -70px, 0) scale(1.25) rotate(14deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(-72px, -135px, 0) scale(1.6) rotate(24deg);
+  }
+}
+
+@keyframes swordsman-smoke-right {
+  0% {
+    opacity: 0;
+    transform: translate3d(-20px, 30px, 0) scale(0.55) rotate(8deg);
+  }
+  24% {
+    opacity: 0.82;
+  }
+  68% {
+    opacity: 0.48;
+    transform: translate3d(46px, -68px, 0) scale(1.28) rotate(-14deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(76px, -130px, 0) scale(1.62) rotate(-24deg);
+  }
+}
+
+@keyframes swordsman-fog-drift {
+  0% {
+    opacity: 0;
+    transform: translate3d(-4%, 14px, 0) scale(0.82);
+  }
+  25% {
+    opacity: 0.88;
+    transform: translate3d(1%, 4px, 0) scale(1);
+  }
+  70% {
+    opacity: 0.55;
+    transform: translate3d(4%, -4px, 0) scale(1.12);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(7%, -12px, 0) scale(1.24);
+  }
+}
+
+@keyframes swordsman-flame-rise {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 22px, 0) scaleX(0.85) scaleY(0.45);
+  }
+  22% {
+    opacity: 0.92;
+    transform: translate3d(-3px, 4px, 0) scaleX(1.06) scaleY(1.02);
+  }
+  52% {
+    opacity: 0.78;
+    transform: translate3d(4px, -24px, 0) scaleX(0.94) scaleY(1.18);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(-2px, -74px, 0) scaleX(0.65) scaleY(1.35);
+  }
+}
+
+@keyframes swordsman-spark-ascend {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) scale(0.6);
+  }
+  18% {
+    opacity: 1;
+  }
+  75% {
+    opacity: 0.85;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--spark-x, 12px), var(--spark-y, -260px), 0) scale(0.15);
+  }
+}
+
+.swordsman-hero-summon {
+  animation: swordsman-solidify 2.1s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  will-change: transform, opacity, filter;
+}
+
+.swordsman-ghost-echo {
+  animation: swordsman-red-ghost-echo 2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  will-change: transform, opacity;
+}
+
+.swordsman-smoke-l {
+  animation: swordsman-smoke-left 2.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  will-change: transform, opacity;
+}
+
+.swordsman-smoke-r {
+  animation: swordsman-smoke-right 2.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  will-change: transform, opacity;
+}
+
+.swordsman-fog-band {
+  animation: swordsman-fog-drift 2.35s ease-out forwards;
+  will-change: transform, opacity;
+}
+
+.swordsman-flame-plume {
+  animation: swordsman-flame-rise 1.95s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  will-change: transform, opacity;
+}
+
+.swordsman-fire-spark {
+  animation: swordsman-spark-ascend 1.9s ease-out forwards;
+  will-change: transform, opacity;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .swordsman-hero-summon {
+    animation: swordsman-solidify 280ms ease-out forwards;
+  }
+  .swordsman-ghost-echo,
+  .swordsman-smoke-l,
+  .swordsman-smoke-r,
+  .swordsman-fog-band,
+  .swordsman-flame-plume,
+  .swordsman-fire-spark {
+    animation: none;
+    opacity: 0;
+  }
+}

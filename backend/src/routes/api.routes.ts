@@ -1,6 +1,11 @@
 import { Router, Request, Response } from 'express';
 import { analyzeRequestSchema, generateGameRequestSchema } from '../schemas/syllabus.schema.js';
-import { aiService } from '../services/ai.service.js';
+import {
+  aiService,
+  AICredentialError,
+  InsufficientSyllabusContentError,
+  redactSensitiveTokens,
+} from '../services/ai.service.js';
 
 export const apiRouter = Router();
 
@@ -16,33 +21,14 @@ apiRouter.get('/health', (_req: Request, res: Response) => {
   });
 });
 
-// Helper to extract user-supplied API key from headers or request payload
-function extractApiKey(req: Request): string | undefined {
-  const headerKey =
-    (req.headers['x-gemini-api-key'] as string) ||
-    (req.headers['x-ai-api-key'] as string);
-  if (headerKey && headerKey.trim() !== '') {
-    return headerKey.trim();
-  }
-  const authHeader = req.headers['authorization'];
-  if (authHeader && authHeader.startsWith('Bearer ')) {
-    const bearerKey = authHeader.slice(7).trim();
-    if (bearerKey && bearerKey !== 'null' && bearerKey !== 'undefined') {
-      return bearerKey;
-    }
-  }
-  if (req.body && typeof req.body.apiKey === 'string' && req.body.apiKey.trim() !== '') {
-    return req.body.apiKey.trim();
-  }
-  return undefined;
-}
-
-// Analyze syllabus endpoint
+// Analyze syllabus endpoint (uses backend environment variables only)
 apiRouter.post('/analyze-syllabus', async (req: Request, res: Response) => {
   try {
     const parseResult = analyzeRequestSchema.safeParse(req.body);
     if (!parseResult.success) {
-      const errorMsg = parseResult.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; ');
+      const errorMsg = parseResult.error.issues
+        .map((i) => `${i.path.join('.')}: ${i.message}`)
+        .join('; ');
       res.status(400).json({
         error: 'Validation Error',
         message: errorMsg,
@@ -50,38 +36,56 @@ apiRouter.post('/analyze-syllabus', async (req: Request, res: Response) => {
       return;
     }
 
-    const { text } = parseResult.data;
-    const userApiKey = extractApiKey(req);
-
-    if (!aiService.isConfigured(userApiKey)) {
+    if (!aiService.isConfigured()) {
       res.status(503).json({
         error: 'AI Service Unavailable',
         message:
-          'AI syllabus analysis is temporarily unavailable. Please retry or create courses and quests manually in Syllaborn!',
+          'Server AI API key is not configured (set GEMINI_API_KEY or OPENAI_API_KEY in backend environment). You can add your course and quests manually.',
       });
       return;
     }
 
-    const extractedData = await aiService.analyzeSyllabus(text, userApiKey);
+    const { text, options } = parseResult.data;
+    const extractedData = await aiService.analyzeSyllabus(text, undefined, options?.questionCount);
     res.json({
       success: true,
       data: extractedData,
     });
-  } catch (err: any) {
-    console.error('Error analyzing syllabus:', err.message || err);
+  } catch (err: unknown) {
+    if (err instanceof InsufficientSyllabusContentError) {
+      res.status(422).json({
+        error: 'Insufficient Syllabus Content',
+        message: err.message,
+      });
+      return;
+    }
+    if (err instanceof AICredentialError) {
+      console.error(`AI credential failure [${err.code}]: ${err.message}`);
+      res.status(err.statusCode).json({
+        error: 'AI Credential Error',
+        code: err.code,
+        message: err.message,
+      });
+      return;
+    }
+    const rawMessage = err instanceof Error ? err.message : 'An unexpected error occurred during syllabus analysis.';
+    const message = redactSensitiveTokens(rawMessage);
+    console.error('Error analyzing syllabus:', message);
     res.status(500).json({
       error: 'Analysis Failed',
-      message: err.message || 'An unexpected error occurred during syllabus analysis.',
+      message,
     });
   }
 });
 
-// Generate game for topic on demand
+// Generate game for topic on demand (uses backend environment variables only)
 apiRouter.post('/generate-game', async (req: Request, res: Response) => {
   try {
     const parseResult = generateGameRequestSchema.safeParse(req.body);
     if (!parseResult.success) {
-      const errorMsg = parseResult.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; ');
+      const errorMsg = parseResult.error.issues
+        .map((i) => `${i.path.join('.')}: ${i.message}`)
+        .join('; ');
       res.status(400).json({
         error: 'Validation Error',
         message: errorMsg,
@@ -89,26 +93,43 @@ apiRouter.post('/generate-game', async (req: Request, res: Response) => {
       return;
     }
 
-    const userApiKey = extractApiKey(req);
-
-    if (!aiService.isConfigured(userApiKey)) {
+    if (!aiService.isConfigured()) {
       res.status(503).json({
         error: 'AI Service Unavailable',
-        message: 'AI game generation is temporarily unavailable. Please retry.',
+        message:
+          'Server AI API key is not configured (set GEMINI_API_KEY or OPENAI_API_KEY in backend environment). Please create questions manually.',
       });
       return;
     }
 
-    const gameConfig = await aiService.generateGameForTopic(parseResult.data, userApiKey);
+    const gameConfig = await aiService.generateGameForTopic(parseResult.data);
     res.json({
       success: true,
       data: gameConfig,
     });
-  } catch (err: any) {
-    console.error('Error generating game:', err.message || err);
+  } catch (err: unknown) {
+    if (err instanceof InsufficientSyllabusContentError) {
+      res.status(422).json({
+        error: 'Insufficient Syllabus Content',
+        message: err.message,
+      });
+      return;
+    }
+    if (err instanceof AICredentialError) {
+      console.error(`AI credential failure [${err.code}]: ${err.message}`);
+      res.status(err.statusCode).json({
+        error: 'AI Credential Error',
+        code: err.code,
+        message: err.message,
+      });
+      return;
+    }
+    const rawMessage = err instanceof Error ? err.message : 'Failed to generate game content for the topic.';
+    const message = redactSensitiveTokens(rawMessage);
+    console.error('Error generating game:', message);
     res.status(500).json({
       error: 'Game Generation Failed',
-      message: err.message || 'Failed to generate game content for the topic.',
+      message,
     });
   }
 });

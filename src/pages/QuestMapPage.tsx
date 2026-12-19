@@ -4,27 +4,23 @@ import {
   Sparkles,
   Swords,
   CheckCircle2,
-  Lock,
   List,
   Compass,
   Clock,
   Percent,
   Flame,
-  Filter,
   MapPin,
-  CheckSquare,
-  Square,
-  ShieldAlert,
   Gamepad2,
-  RotateCcw,
 } from 'lucide-react';
 import { Button } from '../components/ui/Button';
 import { Badge } from '../components/ui/Badge';
 import { EmptyState } from '../components/ui/EmptyState';
 import { MilestoneModal } from '../components/quests/MilestoneModal';
 import { PlayQuestModal, PlayableQuestItem } from '../components/game/PlayQuestModal';
+import { QuestionCountPicker } from '../components/game/QuestionCountPicker';
+import { clampQuestionCount } from '../lib/game-generator';
 import { useSyllaborn } from '../hooks/useSyllaborn';
-import { Milestone, Course, CourseUnit, CourseTopic } from '../types';
+import { Milestone, CourseTopic } from '../types';
 import { DIFFICULTY_LABELS } from '../lib/gamification';
 
 // Thematic fantasy region names based on course names fallback
@@ -42,7 +38,8 @@ function getFantasyRegionName(courseName: string): string {
 }
 
 export const QuestMapPage: React.FC = () => {
-  const { courses, milestones, units } = useSyllaborn();
+  const { courses, milestones, units, settings, updateSettings } = useSyllaborn();
+  const selectedQuestionCount = clampQuestionCount(settings.preferredQuestionCount);
 
   const [selectedCourseFilter, setSelectedCourseFilter] = useState<string>('all');
   const [viewMode, setViewMode] = useState<'map' | 'timeline'>('map');
@@ -113,8 +110,15 @@ export const QuestMapPage: React.FC = () => {
           </p>
         </div>
 
-        {/* View Switcher and Course Filter */}
-        <div className="flex items-center gap-3">
+        {/* View Switcher, Question Count & Course Filter */}
+        <div className="flex flex-wrap items-center gap-3">
+          <QuestionCountPicker
+            variant="compact"
+            tone="cosmic"
+            label="Qns (5–20)"
+            value={selectedQuestionCount}
+            onChange={(next) => updateSettings({ preferredQuestionCount: next })}
+          />
           <div className="flex items-center rounded-xl bg-[#121528] p-1 border border-purple-500/25">
             <button
               type="button"

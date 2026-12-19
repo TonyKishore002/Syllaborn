@@ -3,21 +3,24 @@ import {
   Calendar as CalendarIcon,
   ChevronLeft,
   ChevronRight,
-  Sparkles,
-  Swords,
-  Clock,
-  Filter,
   Plus,
 } from 'lucide-react';
 import { Button } from '../components/ui/Button';
-import { Badge } from '../components/ui/Badge';
 import { MilestoneModal } from '../components/quests/MilestoneModal';
 import { useSyllaborn } from '../hooks/useSyllaborn';
 import { Milestone } from '../types';
 
+function formatLocalYMD(date: Date): string {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
 export const CalendarPage: React.FC = () => {
   const { courses, milestones } = useSyllaborn();
 
+  const [todayStr] = useState(() => formatLocalYMD(new Date()));
   const [currentDate, setCurrentDate] = useState(() => new Date());
   const [viewMode, setViewMode] = useState<'month' | 'week' | 'list'>('month');
   const [courseFilter, setCourseFilter] = useState<string>('all');
@@ -77,14 +80,12 @@ export const CalendarPage: React.FC = () => {
       isToday: boolean;
     }> = [];
 
-    const todayStr = new Date().toISOString().split('T')[0];
-
     // Days from previous month
     const prevMonthLastDay = new Date(year, month, 0).getDate();
     for (let i = startingDayOfWeek - 1; i >= 0; i--) {
       const dayNum = prevMonthLastDay - i;
-      const d = new Date(year, month - 1, dayNum);
-      const str = d.toISOString().split('T')[0];
+      const prevDate = new Date(year, month - 1, dayNum);
+      const str = formatLocalYMD(prevDate);
       days.push({
         dateString: str,
         dayNumber: dayNum,
@@ -95,11 +96,8 @@ export const CalendarPage: React.FC = () => {
 
     // Days of current month
     for (let i = 1; i <= totalDays; i++) {
-      const d = new Date(year, month, i);
-      // Format as YYYY-MM-DD
-      const mm = String(month + 1).padStart(2, '0');
-      const dd = String(i).padStart(2, '0');
-      const str = `${year}-${mm}-${dd}`;
+      const curDate = new Date(year, month, i);
+      const str = formatLocalYMD(curDate);
       days.push({
         dateString: str,
         dayNumber: i,
@@ -111,8 +109,8 @@ export const CalendarPage: React.FC = () => {
     // Trailing days from next month to fill grid
     const remaining = 42 - days.length; // 6 rows * 7
     for (let i = 1; i <= remaining; i++) {
-      const d = new Date(year, month + 1, i);
-      const str = d.toISOString().split('T')[0];
+      const nextDate = new Date(year, month + 1, i);
+      const str = formatLocalYMD(nextDate);
       days.push({
         dateString: str,
         dayNumber: i,
@@ -122,7 +120,7 @@ export const CalendarPage: React.FC = () => {
     }
 
     return days;
-  }, [year, month]);
+  }, [year, month, todayStr]);
 
   const monthName = currentDate.toLocaleString('default', { month: 'long', year: 'numeric' });
 

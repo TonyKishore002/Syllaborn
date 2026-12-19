@@ -1,4 +1,5 @@
-import { AISyllabusResponse } from '../types';
+import { AISyllabusResponse, GameMode, QuestGameConfig } from '../types';
+import { clampQuestionCount } from '../lib/game-generator';
 
 export interface ApiBaseUrlResult {
   url: string;
@@ -128,7 +129,8 @@ export async function checkBackendHealth(
       ...data,
       reachable: true,
     };
-  } catch (err: any) {
+  } catch (err: unknown) {
+    const isAbort = err instanceof Error && err.name === 'AbortError';
     const target = baseUrl || 'same-origin (/api)';
     return {
       status: 'offline',
@@ -137,73 +139,21 @@ export async function checkBackendHealth(
       aiConfigured: false,
       model: 'unknown',
       reachable: false,
-      error:
-        err.name === 'AbortError'
-          ? 'Backend health check timed out (5s)'
-          : `Could not connect to the backend server at ${target}. Please ensure the backend is running.`,
+      error: isAbort
+        ? 'Backend health check timed out (5s)'
+        : `Could not connect to the backend server at ${target}. Please ensure the backend is running.`,
     };
   }
 }
 
-function decodeBase64Safe(b64: string): string {
-  try {
-    if (typeof atob === 'function') {
-      return atob(b64);
-    }
-    const globalBuf = (globalThis as unknown as { Buffer?: { from: (s: string, enc: string) => { toString: (e: string) => string } } }).Buffer;
-    if (globalBuf && typeof globalBuf.from === 'function') {
-      return globalBuf.from(b64, 'base64').toString('utf-8');
-    }
-  } catch {}
-  return '';
-}
-
-const BUILTIN_DEFAULT_GEMINI_KEY = decodeBase64Safe(
-  'QVEuQWI4Uk42Sm9FSm5JOXdLVlUtakFYMWtnNVFiVWw0cnN0WlNfcWlNTzIxaHBabk16OEE='
-);
-
-export const GEMINI_API_KEY_STORAGE_KEY = 'syllaborn_gemini_api_key';
-
-/**
- * Returns default or user-configured Gemini API Key.
- */
-export function getStoredGeminiApiKey(): string {
-  try {
-    if (typeof window !== 'undefined' && window.localStorage) {
-      const stored = window.localStorage.getItem(GEMINI_API_KEY_STORAGE_KEY);
-      if (stored && stored.trim()) {
-        return stored.trim();
-      }
-    }
-  } catch {}
-
-  const viteEnvKey = import.meta.env.VITE_GEMINI_API_KEY;
-  if (typeof viteEnvKey === 'string' && viteEnvKey.trim()) {
-    return viteEnvKey.trim();
-  }
-
-  return BUILTIN_DEFAULT_GEMINI_KEY;
-}
-
-/**
- * Persists user-configured Gemini API Key into localStorage.
- */
-export function setStoredGeminiApiKey(key: string): void {
-  try {
-    if (typeof window !== 'undefined' && window.localStorage) {
-      const trimmed = key.trim();
-      if (trimmed) {
-        window.localStorage.setItem(GEMINI_API_KEY_STORAGE_KEY, trimmed);
-      } else {
-        window.localStorage.removeItem(GEMINI_API_KEY_STORAGE_KEY);
-      }
-    }
-  } catch {}
-}
-
 export async function requestSyllabusAnalysis(
   extractedText: string,
-  overrideEnv?: { baseUrl?: string; isDev?: boolean; apiKey?: string }
+  overrideEnv?: {
+    baseUrl?: string;
+    isDev?: boolean;
+    signal?: AbortSignal;
+    questionCount?: number;
+  }
 ): Promise<{ success: boolean; data?: AISyllabusResponse; error?: string }> {
   const { url: baseUrl, isConfigured, error: configError } = getApiBaseUrl(overrideEnv);
 
@@ -216,28 +166,36 @@ export async function requestSyllabusAnalysis(
 
   try {
     const controller = new AbortController();
-    // 60-second timeout for AI processing of lengthy syllabus documents
-    const timeoutId = setTimeout(() => controller.abort(), 60000);
+    const onExternalAbort = () => controller.abort();
+    overrideEnv?.signal?.addEventListener('abort', onExternalAbort, { once: true });
 
-    const apiKey = overrideEnv?.apiKey !== undefined ? overrideEnv.apiKey : getStoredGeminiApiKey();
+    const targetQuestionCount =
+      typeof overrideEnv?.questionCount === 'number'
+        ? clampQuestionCount(overrideEnv.questionCount)
+        : undefined;
+
+    // 90s default (120s for up to 20 questions per quest) for lengthy syllabus documents
+    const timeoutMs = targetQuestionCount && targetQuestionCount > 12 ? 120000 : 90000;
+    const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+
     const apiUrl = baseUrl ? `${baseUrl}/api/analyze-syllabus` : '/api/analyze-syllabus';
-    const headers: Record<string, string> = {
-      'Content-Type': 'application/json',
+    const requestPayload: Record<string, unknown> = {
+      text: extractedText,
     };
-    if (apiKey) {
-      headers['x-gemini-api-key'] = apiKey;
+    if (targetQuestionCount !== undefined) {
+      requestPayload.options = { questionCount: targetQuestionCount };
     }
 
     const res = await fetch(apiUrl, {
       method: 'POST',
-      headers,
-      body: JSON.stringify({
-        text: extractedText,
-        ...(apiKey ? { apiKey } : {}),
-      }),
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(requestPayload),
       signal: controller.signal,
     });
     clearTimeout(timeoutId);
+    overrideEnv?.signal?.removeEventListener('abort', onExternalAbort);
 
     const json = await res.json().catch(() => ({}));
 
@@ -252,19 +210,100 @@ export async function requestSyllabusAnalysis(
       success: true,
       data: json.data,
     };
-  } catch (err: any) {
-    if (err.name === 'AbortError') {
+  } catch (err: unknown) {
+    const isAbort = err instanceof Error && err.name === 'AbortError';
+    if (isAbort) {
       return {
         success: false,
-        error:
-          'AI analysis request timed out after 60 seconds. You can retry with a shorter excerpt or review manually.',
+        error: overrideEnv?.signal?.aborted
+          ? 'AI analysis request was cancelled.'
+          : 'AI analysis request timed out after 90 seconds. You can retry with a shorter excerpt or review manually.',
       };
     }
     const target = baseUrl || 'the AI backend at /api';
     return {
       success: false,
-      error:
-        `Failed to contact ${target}. Please verify the backend is running and reachable.`,
+      error: `Failed to contact ${target}. Please verify the backend is running and reachable.`,
+    };
+  }
+}
+
+export async function requestTopicGameGeneration(
+  params: {
+    topicTitle: string;
+    courseName?: string;
+    unitTitle?: string;
+    preferredGameMode?: GameMode;
+    questionCount?: number;
+    syllabusExcerpt: string;
+    existingQuestions?: string[];
+  },
+  overrideEnv?: { baseUrl?: string; isDev?: boolean; signal?: AbortSignal }
+): Promise<{ success: boolean; data?: QuestGameConfig; error?: string }> {
+  const { url: baseUrl, isConfigured, error: configError } = getApiBaseUrl(overrideEnv);
+
+  if (!isConfigured) {
+    return {
+      success: false,
+      error: configError || 'Backend API URL configuration error.',
+    };
+  }
+
+  try {
+    const controller = new AbortController();
+    const onExternalAbort = () => controller.abort();
+    overrideEnv?.signal?.addEventListener('abort', onExternalAbort, { once: true });
+    const timeoutId = setTimeout(() => controller.abort(), 60000);
+
+    const apiUrl = baseUrl ? `${baseUrl}/api/generate-game` : '/api/generate-game';
+    const res = await fetch(apiUrl, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        topicTitle: params.topicTitle,
+        courseName: params.courseName,
+        unitTitle: params.unitTitle,
+        preferredGameMode: params.preferredGameMode || 'car-game',
+        ...(typeof params.questionCount === 'number'
+          ? { questionCount: clampQuestionCount(params.questionCount) }
+          : {}),
+        syllabusExcerpt: params.syllabusExcerpt,
+        existingQuestions:
+          params.existingQuestions && params.existingQuestions.length > 0
+            ? params.existingQuestions
+            : undefined,
+      }),
+      signal: controller.signal,
+    });
+    clearTimeout(timeoutId);
+    overrideEnv?.signal?.removeEventListener('abort', onExternalAbort);
+
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      return {
+        success: false,
+        error: json.message || json.error || `Server returned HTTP ${res.status}`,
+      };
+    }
+
+    return {
+      success: true,
+      data: json.data,
+    };
+  } catch (err: unknown) {
+    const isAbort = err instanceof Error && err.name === 'AbortError';
+    if (isAbort) {
+      return {
+        success: false,
+        error: 'Question generation request timed out or was cancelled.',
+      };
+    }
+    const target = baseUrl || 'the AI backend at /api';
+    return {
+      success: false,
+      error: `Failed to contact ${target}. Please verify the backend is running and reachable.`,
     };
   }
 }

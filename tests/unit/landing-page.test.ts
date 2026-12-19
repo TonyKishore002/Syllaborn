@@ -1,5 +1,4 @@
 import { describe, it, expect } from 'vitest';
-import React from 'react';
 import { LandingPage } from '../../src/pages/LandingPage';
 import fs from 'fs';
 import path from 'path';
@@ -49,5 +48,70 @@ describe('Syllaborn Moonsworth-Style Landing Page Integrity', () => {
 
     const inlineCssFile = path.resolve(process.cwd(), 'public/css/inline_styles.css');
     expect(fs.existsSync(inlineCssFile)).toBe(true);
+  });
+
+  it('provides same-origin fast-start hero video assets without lazy third-party iframe delays', () => {
+    const heroVideo = path.resolve(process.cwd(), 'public/videos/hero-bg.mp4');
+    const heroPoster = path.resolve(process.cwd(), 'public/videos/hero-poster.webp');
+
+    expect(fs.existsSync(heroVideo)).toBe(true);
+    expect(fs.statSync(heroVideo).size).toBeGreaterThan(100_000);
+    expect(fs.existsSync(heroPoster)).toBe(true);
+    expect(fs.statSync(heroPoster).size).toBeGreaterThan(1_000);
+
+    const landingSource = fs.readFileSync(
+      path.resolve(process.cwd(), 'src/pages/LandingPage.tsx'),
+      'utf8'
+    );
+    expect(landingSource).not.toContain('cloudflarestream.com');
+  });
+
+  it('features only Car Game and Temple Run games and removes obsolete game modes', () => {
+    const landingSource = fs.readFileSync(
+      path.resolve(process.cwd(), 'src/pages/LandingPage.tsx'),
+      'utf8'
+    );
+
+    expect(landingSource).toContain('Car Game');
+    expect(landingSource).toContain('Neon Circuit');
+    expect(landingSource).toContain('Temple Run');
+    expect(landingSource).toContain('Lost Ruins');
+    expect(landingSource).toContain('Admin: Tony K');
+
+    const removedGameLabels = [
+      'Boss Slayer',
+      'Puzzle Quest',
+      'Do or Die',
+      'Quiz Battle',
+      'Multi-Phase Bosses',
+      'Matching Pairs',
+      'Turn-Based Arena',
+    ];
+    for (const label of removedGameLabels) {
+      expect(landingSource).not.toContain(label);
+    }
+  });
+
+  it('wires Start Adventure and Upload PDF actions through the red spell transition', () => {
+    const landingSource = fs.readFileSync(
+      path.resolve(process.cwd(), 'src/pages/LandingPage.tsx'),
+      'utf8'
+    );
+
+    expect(landingSource).toContain('castRedSpellTransition');
+    expect(landingSource).toContain("handleSpellNavigate('/dashboard'");
+    expect(landingSource).toContain('Start Adventure');
+    expect(landingSource).toContain('Upload Syllabus PDF');
+    expect(landingSource).toContain('Upload PDF');
+
+    const ghostStageSource = fs.readFileSync(
+      path.resolve(process.cwd(), 'src/components/home/SwordsmanGhostStage.tsx'),
+      'utf8'
+    );
+    expect(ghostStageSource).toContain('consumeSwordsmanGhostSummon');
+    expect(ghostStageSource).toContain('swordsman-ghost-echo');
+    expect(ghostStageSource).toContain('swordsman-smoke-l');
+    expect(ghostStageSource).toContain('swordsman-fog-band');
+    expect(ghostStageSource).toContain('swordsman-flame-plume');
   });
 });

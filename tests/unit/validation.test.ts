@@ -1,9 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import {
   aiSyllabusResponseSchema,
+  applicationSettingsSchema,
   courseSchema,
-  milestoneSchema,
-  syllabornDataDocumentSchema,
   gameModeEnum,
   questGameConfigSchema,
 } from '../../src/lib/validation';
@@ -126,14 +125,17 @@ describe('Validation Schemas: Local Storage Document & Courses', () => {
     expect(result.success).toBe(false);
   });
 
-  it('validates car-game in gameModeEnum and normalizes legacy modes', () => {
+  it('validates car-game and temple-run strictly while rejecting removed legacy modes and out-of-bounds answers', () => {
     expect(gameModeEnum.safeParse('car-game').success).toBe(true);
-    expect(gameModeEnum.parse('boss-slayer')).toBe('car-game');
-    expect(gameModeEnum.parse('do-or-die')).toBe('car-game');
+    expect(gameModeEnum.parse('car_game')).toBe('car-game');
+    expect(gameModeEnum.safeParse('temple-run').success).toBe(true);
+    expect(gameModeEnum.parse('temple_run')).toBe('temple-run');
+    expect(gameModeEnum.safeParse('boss-slayer').success).toBe(false);
+    expect(gameModeEnum.safeParse('do-or-die').success).toBe(false);
 
     const validConfig = {
       topic: 'Algorithms Midterm Boss',
-      gameMode: 'car-game',
+      gameMode: 'temple-run',
       difficulty: 'hard',
       questions: [
         {
@@ -146,7 +148,80 @@ describe('Validation Schemas: Local Storage Document & Courses', () => {
       ],
     };
 
-    const result = questGameConfigSchema.safeParse(validConfig);
-    expect(result.success).toBe(true);
+    expect(questGameConfigSchema.safeParse(validConfig).success).toBe(true);
+
+    const outOfBoundsConfig = {
+      ...validConfig,
+      questions: [
+        {
+          ...validConfig.questions[0],
+          correctAnswerIndex: 3,
+        },
+      ],
+    };
+    expect(questGameConfigSchema.safeParse(outOfBoundsConfig).success).toBe(false);
+  });
+
+  it('enforces 5-20 question bounds in applicationSettingsSchema and questGameConfigSchema', () => {
+    const baseSettings = {
+      humorIntensity: 'playful' as const,
+      companionVisibility: true,
+      animationIntensity: 'normal' as const,
+      soundEnabled: false,
+      reducedMotion: false,
+      theme: 'dark' as const,
+      notifications: {
+        upcomingQuestsAlert: true,
+        highStakesWarning: true,
+        humorPrompts: true,
+      },
+    };
+
+    expect(applicationSettingsSchema.parse(baseSettings).preferredQuestionCount).toBe(10);
+    expect(
+      applicationSettingsSchema.safeParse({ ...baseSettings, preferredQuestionCount: 5 }).success
+    ).toBe(true);
+    expect(
+      applicationSettingsSchema.safeParse({ ...baseSettings, preferredQuestionCount: 20 }).success
+    ).toBe(true);
+    expect(
+      applicationSettingsSchema.safeParse({ ...baseSettings, preferredQuestionCount: 4 }).success
+    ).toBe(false);
+    expect(
+      applicationSettingsSchema.safeParse({ ...baseSettings, preferredQuestionCount: 21 }).success
+    ).toBe(false);
+
+    expect(
+      questGameConfigSchema.safeParse({
+        topic: 'Compilers',
+        gameMode: 'car-game',
+        questions: [],
+        targetQuestionCount: 5,
+      }).success
+    ).toBe(true);
+    expect(
+      questGameConfigSchema.safeParse({
+        topic: 'Compilers',
+        gameMode: 'car-game',
+        questions: [],
+        targetQuestionCount: 20,
+      }).success
+    ).toBe(true);
+    expect(
+      questGameConfigSchema.safeParse({
+        topic: 'Compilers',
+        gameMode: 'car-game',
+        questions: [],
+        targetQuestionCount: 4,
+      }).success
+    ).toBe(false);
+    expect(
+      questGameConfigSchema.safeParse({
+        topic: 'Compilers',
+        gameMode: 'car-game',
+        questions: [],
+        targetQuestionCount: 21,
+      }).success
+    ).toBe(false);
   });
 });

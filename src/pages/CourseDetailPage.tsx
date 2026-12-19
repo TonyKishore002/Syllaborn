@@ -2,8 +2,6 @@ import React, { useState, useMemo } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import {
   ArrowLeft,
-  BookOpen,
-  Calendar,
   Clock,
   Plus,
   FileUp,
@@ -11,27 +9,27 @@ import {
   Edit,
   Swords,
   Sparkles,
-  CheckCircle2,
   Percent,
-  FileText,
   Gamepad2,
   RotateCcw,
 } from 'lucide-react';
 import { Button } from '../components/ui/Button';
-import { Badge } from '../components/ui/Badge';
 import { Card } from '../components/ui/Card';
 import { ProgressBar } from '../components/ui/ProgressBar';
 import { MilestoneModal } from '../components/quests/MilestoneModal';
 import { CourseModal } from '../components/courses/CourseModal';
 import { SyllabusUploadModal } from '../components/syllabus/SyllabusUploadModal';
 import { PlayQuestModal, PlayableQuestItem } from '../components/game/PlayQuestModal';
+import { QuestionCountPicker } from '../components/game/QuestionCountPicker';
+import { clampQuestionCount } from '../lib/game-generator';
 import { useSyllaborn } from '../hooks/useSyllaborn';
 import { Milestone } from '../types';
 
 export const CourseDetailPage: React.FC = () => {
   const { courseId } = useParams<{ courseId: string }>();
   const navigate = useNavigate();
-  const { data, courses, milestones, toggleMilestone, deleteCourse } = useSyllaborn();
+  const { data, courses, milestones, deleteCourse, settings, updateSettings } = useSyllaborn();
+  const selectedQuestionCount = clampQuestionCount(settings.preferredQuestionCount);
 
   const [selectedMilestone, setSelectedMilestone] = useState<Milestone | null>(null);
   const [isMilestoneModalOpen, setIsMilestoneModalOpen] = useState(false);
@@ -51,11 +49,6 @@ export const CourseDetailPage: React.FC = () => {
   const gradingCategories = useMemo(
     () => data.gradingCategories.filter((g) => g.courseId === courseId),
     [data.gradingCategories, courseId]
-  );
-
-  const syllabusDocs = useMemo(
-    () => data.documents.filter((d) => d.courseId === courseId),
-    [data.documents, courseId]
   );
 
   // Group milestones: routine quests vs boss encounters
@@ -365,7 +358,7 @@ export const CourseDetailPage: React.FC = () => {
 
       {/* Routine Quests Section */}
       <div className="space-y-4">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <Sparkles className="w-5 h-5 text-[#D97706]" />
             <h2 className="text-xl font-fantasy font-black text-[#F5EBE0]">
@@ -373,17 +366,26 @@ export const CourseDetailPage: React.FC = () => {
             </h2>
           </div>
 
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={() => {
-              setSelectedMilestone(null);
-              setIsMilestoneModalOpen(true);
-            }}
-          >
-            <Plus className="w-4 h-4 mr-1 text-[#D97706]" />
-            <span>Add Quest</span>
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            <QuestionCountPicker
+              variant="compact"
+              tone="valorant"
+              label="Qns (5–20)"
+              value={selectedQuestionCount}
+              onChange={(next) => updateSettings({ preferredQuestionCount: next })}
+            />
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => {
+                setSelectedMilestone(null);
+                setIsMilestoneModalOpen(true);
+              }}
+            >
+              <Plus className="w-4 h-4 mr-1 text-[#D97706]" />
+              <span>Add Quest</span>
+            </Button>
+          </div>
         </div>
 
         {routineQuests.length === 0 ? (

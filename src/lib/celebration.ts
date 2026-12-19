@@ -8,7 +8,7 @@ export function triggerQuestCelebration(): void {
       origin: { y: 0.8 },
       colors: ['#a855f7', '#06b6d4', '#ec4899', '#fef08a'],
     });
-  } catch (err) {
+  } catch {
     // Graceful fallback if canvas is not supported
   }
 }
@@ -39,7 +39,7 @@ export function triggerLevelUpCelebration(): void {
         requestAnimationFrame(frame);
       }
     })();
-  } catch (err) {
+  } catch {
     // Fallback
   }
 }

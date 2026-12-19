@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
-import { Menu, Shield, User, Sparkles, FileUp, Search } from 'lucide-react';
+import { Menu, Shield, User, FileUp, Search } from 'lucide-react';
 import { useSyllaborn } from '../../hooks/useSyllaborn';
 import { ProgressBar } from '../ui/ProgressBar';
 

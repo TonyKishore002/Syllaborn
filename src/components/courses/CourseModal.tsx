@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { BookOpen, Palette, User, Sparkles, Check } from 'lucide-react';
+import React, { useState } from 'react';
+import { BookOpen, Check } from 'lucide-react';
 import { Modal } from '../ui/Modal';
 import { Button } from '../ui/Button';
 import { useSyllaborn } from '../../hooks/useSyllaborn';
@@ -27,38 +27,36 @@ export const CourseModal: React.FC<CourseModalProps> = ({
   onClose,
   courseToEdit,
 }) => {
+  if (!isOpen) return null;
+
+  return (
+    <CourseModalForm
+      key={courseToEdit?.id || 'new-course'}
+      isOpen={isOpen}
+      onClose={onClose}
+      courseToEdit={courseToEdit}
+    />
+  );
+};
+
+const CourseModalForm: React.FC<CourseModalProps> = ({
+  isOpen,
+  onClose,
+  courseToEdit,
+}) => {
   const { saveCourse, logActivity } = useSyllaborn();
 
-  const [courseName, setCourseName] = useState('');
-  const [courseCode, setCourseCode] = useState('');
-  const [instructorName, setInstructorName] = useState('');
-  const [semester, setSemester] = useState('');
-  const [description, setDescription] = useState('');
-  const [color, setColor] = useState(PRESET_COLORS[0]);
+  const [courseName, setCourseName] = useState(() => courseToEdit?.courseName || '');
+  const [courseCode, setCourseCode] = useState(() => courseToEdit?.courseCode || '');
+  const [instructorName, setInstructorName] = useState(() => courseToEdit?.instructorName || '');
+  const semester = courseToEdit?.semester || '';
+  const [description, setDescription] = useState(() => courseToEdit?.description || '');
+  const [color, setColor] = useState(
+    () =>
+      courseToEdit?.color ||
+      PRESET_COLORS[Math.floor(Math.random() * PRESET_COLORS.length)]
+  );
   const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (courseToEdit) {
-      setCourseName(courseToEdit.courseName);
-      setCourseCode(courseCodePreset(courseToEdit.courseCode));
-      setInstructorName(courseToEdit.instructorName || '');
-      setSemester(courseToEdit.semester || '');
-      setDescription(courseToEdit.description || '');
-      setColor(courseToEdit.color || PRESET_COLORS[0]);
-    } else {
-      setCourseName('');
-      setCourseCode('');
-      setInstructorName('');
-      setSemester('');
-      setDescription('');
-      setColor(PRESET_COLORS[Math.floor(Math.random() * PRESET_COLORS.length)]);
-    }
-    setError(null);
-  }, [courseToEdit, isOpen]);
-
-  function courseCodePreset(code: string) {
-    return code;
-  }
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();

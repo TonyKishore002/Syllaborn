@@ -1,8 +1,15 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-  Swords,
-  Puzzle,
+  cleanupEarlyHeroHost,
+  getOrCreateHeroVideo,
+  HERO_POSTER_SRC,
+  prewarmHeroVideo,
+} from '../lib/hero-video';
+import { castRedSpellTransition, preloadHomeAppChunks } from '../lib/spell-transition';
+import { soundFX } from '../lib/audio-effects';
+import {
+  Car,
   Flame,
   Zap,
   Brain,
@@ -13,10 +20,12 @@ import {
   Trophy,
   Compass,
   ArrowRight,
-  Clock,
-  Layers,
+  SlidersHorizontal,
+  Dices,
+  Maximize2,
   Heart,
   CheckCircle2,
+  Swords,
 } from 'lucide-react';
 
 interface GameMode {
@@ -31,61 +40,41 @@ interface GameMode {
 
 const gameModesData: GameMode[] = [
   {
-    name: 'Boss Slayer',
-    tagline: 'Real-Time Multi-Phase RPG Combat',
+    name: 'Car Game',
+    tagline: 'Neon Circuit • 3D Highway Racer & Superpowers',
     description:
-      'Face off against towering syllabus bosses generated from midterms and final exams. Dodge incoming attacks and strike weaknesses with accurate course knowledge.',
-    icon: <Swords className="w-8 h-8 text-[#ff5623]" />,
-    ctaText: 'Fight Bosses',
-    route: '/bosses',
-    backgroundImage: '/_next/static/media/background.1g0xcnp65cqm_.jpg',
-  },
-  {
-    name: 'Puzzle Quest',
-    tagline: 'Concept Matching & Order Sequencing',
-    description:
-      'Solve syllabus-based interactive puzzles: match definitions to terms, sort historical or algorithmic steps in order, and drag-and-drop category classifications.',
-    icon: <Puzzle className="w-8 h-8 text-[#ff5623]" />,
-    ctaText: 'Solve Puzzles',
-    route: '/quests',
-    backgroundImage: '/_next/static/media/background.1ukge300x29ux.jpg',
-  },
-  {
-    name: 'Do or Die',
-    tagline: 'High-Octane Academic Runner',
-    description:
-      'Sprint through hazardous academic obstacle courses, collecting streak powerups and clearing rapid-fire syllabus checkpoints before time runs out.',
-    icon: <Flame className="w-8 h-8 text-[#ff5623]" />,
-    ctaText: 'Run Gauntlet',
+      'Race down the neon midnight circuit at full speed. Smash glowing Powerboxes to activate Robot Transform, Flight Mode, Twin Cannons, Hyper Speed, Forcefield Shield, and 100% Nitro as you master syllabus questions.',
+    icon: <Car className="w-8 h-8 text-[#ff5623]" />,
+    ctaText: 'Play Car Game',
     route: '/quests',
     backgroundImage: '/_next/static/media/background.0kzxmn3myd28s.jpg',
   },
   {
-    name: 'Quiz Battle',
-    tagline: 'Tactical Turn-Based Knowledge Arena',
+    name: 'Temple Run',
+    tagline: 'Lost Ruins • 3D Relic Survival & Guardians',
     description:
-      'Engage in tactical turn-based duels where deep syllabus knowledge charges your special abilities, restores player HP, and counters critical enemy debuffs.',
-    icon: <Zap className="w-8 h-8 text-[#ff5623]" />,
-    ctaText: 'Enter Arena',
+      'Sprint, jump, and slide across ancient temple pathways while outrunning the Guardian Monster. Grab oversized Power Boxes for Coin Magnet, Aegis Shield, Speed Boost, Super Jump, and Ankh of Rebirth across every syllabus checkpoint.',
+    icon: <Flame className="w-8 h-8 text-[#ff5623]" />,
+    ctaText: 'Play Temple Run',
     route: '/quests',
-    backgroundImage: '/_next/static/media/background.3eqrinb036dmu.jpg',
+    backgroundImage: '/_next/static/media/background.1g0xcnp65cqm_.jpg',
   },
   {
     name: 'AI Syllabus Parser',
     tagline: 'Instant PDF Document Extraction',
     description:
-      'Upload university course syllabi or exam schedules. Syllaborn automatically extracts grade weights, assessment dates, and generates course-specific challenges.',
+      'Upload university course syllabi to extract real units, exam weights, and study topics—then choose 5 to 20 syllabus-grounded questions per run.',
     icon: <FileText className="w-8 h-8 text-[#ff5623]" />,
     ctaText: 'Upload PDF',
     route: '/dashboard',
     backgroundImage: '/_next/static/media/background.3fct0xenr1mod.jpg',
   },
   {
-    name: 'Professor Panic & RPG Hub',
-    tagline: 'Level Up, Streaks & Eccentric Banter',
+    name: 'Fate Die & RPG Hub',
+    tagline: 'Random Mode Roll, Custom Qs & XP Progress',
     description:
-      'Climb through student tiers from Freshman Fledgling to Academic Archmage while your eccentric professor guide reacts to every triumph and blunder.',
-    icon: <Sparkles className="w-8 h-8 text-[#ff5623]" />,
+      'Roll the 3D Fate Die with LET\'S BEGIN to jump randomly into Car Game or Temple Run in full screen, climbing ranks alongside Professor Panic.',
+    icon: <Dices className="w-8 h-8 text-[#ff5623]" />,
     ctaText: 'View RPG Hub',
     route: '/dashboard',
     backgroundImage: '/_next/static/media/lunar-space.3u5cl68x8az_8.jpg',
@@ -103,20 +92,20 @@ const featureSlotsData: FeatureSlot[] = [
     secondary: { title: 'Smart Parsing', subtitle: 'Grade Weights & Dates', icon: <Brain className="w-6 h-6 text-[#fdfcf4]" /> },
   },
   {
-    primary: { title: 'Multi-Phase Bosses', subtitle: '3 Escalating Combat Stages', icon: <Swords className="w-6 h-6 text-[#ff5623]" /> },
-    secondary: { title: 'Real-Time Combat', subtitle: 'Attacks, Dodges & Counters', icon: <Zap className="w-6 h-6 text-[#fdfcf4]" /> },
+    primary: { title: 'Car Game: Neon Circuit', subtitle: 'High-Speed 3D Highway Racer', icon: <Car className="w-6 h-6 text-[#ff5623]" /> },
+    secondary: { title: 'Powerbox Powers', subtitle: 'Robot, Flight, Cannons & Nitro', icon: <Zap className="w-6 h-6 text-[#fdfcf4]" /> },
   },
   {
-    primary: { title: 'Matching Pairs', subtitle: 'Key Definitions & Terms', icon: <Puzzle className="w-6 h-6 text-[#ff5623]" /> },
-    secondary: { title: 'Step Ordering', subtitle: 'Chronological Sequencing', icon: <Layers className="w-6 h-6 text-[#fdfcf4]" /> },
+    primary: { title: 'Temple Run: Lost Ruins', subtitle: '3D Jungle & Shrine Runner', icon: <Flame className="w-6 h-6 text-[#ff5623]" /> },
+    secondary: { title: 'Relic Power-Ups', subtitle: 'Magnet, Shield, Boost & Ankh', icon: <Shield className="w-6 h-6 text-[#fdfcf4]" /> },
   },
   {
-    primary: { title: 'Do or Die Runner', subtitle: 'Hazard Sprinting Gameplay', icon: <Flame className="w-6 h-6 text-[#ff5623]" /> },
-    secondary: { title: 'Rapid Checkpoints', subtitle: 'Timed Knowledge Gates', icon: <Clock className="w-6 h-6 text-[#fdfcf4]" /> },
+    primary: { title: '5 to 20 Questions', subtitle: 'Pick Lowest 5 or Max 20 Qs', icon: <SlidersHorizontal className="w-6 h-6 text-[#ff5623]" /> },
+    secondary: { title: 'Syllabus Grounded', subtitle: 'Real Extracted Course Topics', icon: <CheckCircle2 className="w-6 h-6 text-[#fdfcf4]" /> },
   },
   {
-    primary: { title: 'Turn-Based Arena', subtitle: 'Tactical Quiz Battles', icon: <Shield className="w-6 h-6 text-[#ff5623]" /> },
-    secondary: { title: 'Special Attacks', subtitle: 'Syllabus-Charged Skills', icon: <Sparkles className="w-6 h-6 text-[#fdfcf4]" /> },
+    primary: { title: '3D Fate Die Roll', subtitle: 'Odd: Car • Even: Temple Run', icon: <Dices className="w-6 h-6 text-[#ff5623]" /> },
+    secondary: { title: 'Full-Screen Stage', subtitle: 'Immersive Edge-to-Edge Play', icon: <Maximize2 className="w-6 h-6 text-[#fdfcf4]" /> },
   },
   {
     primary: { title: 'XP Progression', subtitle: 'Rank & Mastery Scaling', icon: <Trophy className="w-6 h-6 text-[#ff5623]" /> },
@@ -131,8 +120,8 @@ const featureSlotsData: FeatureSlot[] = [
     secondary: { title: 'Streak Shields', subtitle: 'Missed-Day Protection', icon: <Shield className="w-6 h-6 text-[#fdfcf4]" /> },
   },
   {
-    primary: { title: 'Assessment Weighting', subtitle: 'HP Linked to Syllabus %', icon: <BarChart3 className="w-6 h-6 text-[#ff5623]" /> },
-    secondary: { title: 'Difficulty Scaling', subtitle: 'Exam-Level Rigor', icon: <Zap className="w-6 h-6 text-[#fdfcf4]" /> },
+    primary: { title: 'Exam Milestones', subtitle: 'Linked to Syllabus %', icon: <BarChart3 className="w-6 h-6 text-[#ff5623]" /> },
+    secondary: { title: 'Practice Replay', subtitle: 'Review Any Cleared Quest', icon: <Zap className="w-6 h-6 text-[#fdfcf4]" /> },
   },
   {
     primary: { title: 'Instant Feedback', subtitle: 'Explanations & Study Hints', icon: <CheckCircle2 className="w-6 h-6 text-[#ff5623]" /> },
@@ -148,7 +137,12 @@ const featureSlotsData: FeatureSlot[] = [
   },
 ];
 
-const footerGameModes = ['Boss Slayer RPG', 'Puzzle Quest', 'Do or Die Runner', 'Quiz Battle Arena'];
+const footerGameModes = [
+  'Car Game — Neon Circuit',
+  'Temple Run — Lost Ruins',
+  '5–20 Custom Questions',
+  '3D Fate Die Randomizer',
+];
 
 export const LandingPage: React.FC = () => {
   const navigate = useNavigate();
@@ -200,7 +194,7 @@ export const LandingPage: React.FC = () => {
       const progress = Math.min(elapsed / duration, 1);
       const ease = progress === 1 ? 1 : 1 - Math.pow(2, -10 * progress);
 
-      setModesCount(Math.round(ease * 4));
+      setModesCount(Math.round(ease * 2));
       setXpCount(Math.round(ease * 50));
       setPrivacyPercent(Math.round(ease * 100));
 
@@ -233,102 +227,198 @@ export const LandingPage: React.FC = () => {
     return () => clearInterval(interval);
   }, []);
 
+  const heroVideoSlotRef = useRef<HTMLDivElement>(null);
+
+  const ensureHeroVideoPlaying = useCallback(() => {
+    const video = getOrCreateHeroVideo();
+    if (!video) return;
+    if (video.paused) {
+      void video.play().catch(() => {
+        // Ignore transient browser autoplay promise rejections before user gesture/data
+      });
+    }
+  }, []);
+
+  // Mount pre-warmed / same-origin background video so playback starts immediately
+  useEffect(() => {
+    const slot = heroVideoSlotRef.current;
+    const video = getOrCreateHeroVideo();
+    if (!slot || !video) return;
+
+    const slotWithMove = slot as HTMLDivElement & {
+      moveBefore?: (node: Node, child: Node | null) => void;
+    };
+    if (video.parentNode !== slot) {
+      if (typeof slotWithMove.moveBefore === 'function' && video.parentNode) {
+        slotWithMove.moveBefore(video, null);
+      } else {
+        slot.appendChild(video);
+      }
+    }
+    cleanupEarlyHeroHost();
+
+    ensureHeroVideoPlaying();
+
+    const onReady = () => ensureHeroVideoPlaying();
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        ensureHeroVideoPlaying();
+      }
+    };
+
+    video.addEventListener('loadeddata', onReady);
+    video.addEventListener('canplay', onReady);
+    window.addEventListener('pageshow', onReady);
+    document.addEventListener('visibilitychange', onVisibility);
+
+    return () => {
+      video.removeEventListener('loadeddata', onReady);
+      video.removeEventListener('canplay', onReady);
+      window.removeEventListener('pageshow', onReady);
+      document.removeEventListener('visibilitychange', onVisibility);
+      video.pause();
+      if (video.parentNode === slot) {
+        slot.removeChild(video);
+      }
+    };
+  }, [ensureHeroVideoPlaying]);
+
+  const handleHomeNavTouch = useCallback(() => {
+    prewarmHeroVideo();
+    ensureHeroVideoPlaying();
+  }, [ensureHeroVideoPlaying]);
+
+  const handleSpellNavigate = useCallback(
+    (route: string, e?: React.MouseEvent<HTMLElement>) => {
+      const rect = e?.currentTarget?.getBoundingClientRect();
+      const originX =
+        e && e.clientX > 0 ? e.clientX : rect ? rect.left + rect.width / 2 : undefined;
+      const originY =
+        e && e.clientY > 0 ? e.clientY : rect ? rect.top + rect.height / 2 : undefined;
+
+      soundFX.playRedSpell();
+      void castRedSpellTransition({
+        to: route,
+        navigate,
+        originX,
+        originY,
+      });
+    },
+    [navigate]
+  );
+
+  const warmDestinationChunks = useCallback(() => {
+    void preloadHomeAppChunks();
+  }, []);
+
   // Footer mode ticker
   useEffect(() => {
-    const interval = setInterval(() => {
+    const interval = window.setInterval(() => {
       setFooterModeIndex((prev) => (prev + 1) % footerGameModes.length);
     }, 2500);
-    return () => clearInterval(interval);
+    return () => window.clearInterval(interval);
   }, []);
 
   return (
     <div className="XAjNtG_variable _0mu-Sa_variable min-h-screen flex flex-col bg-black text-[#fdfcf4] antialiased selection:bg-[#ff5623] selection:text-[#fdfcf4]">
       {/* Top Header */}
       <header
-        className={`pointer-events-auto w-full max-w-400 max-h-dvh pb-0 p-5 flex flex-col fixed top-0 z-50 transition-all duration-300 lg:gap-5 lg:left-[50%] lg:translate-x-[-50%] ${
-          isMenuOpen ? 'bg-black' : isScrolled ? 'bg-black/85 backdrop-blur-md' : 'bg-transparent'
-        }`}
+        className={`pointer-events-auto w-full max-w-5xl max-h-dvh pb-0 px-4 pt-3 flex flex-col fixed top-0 z-50 transition-all duration-300 lg:gap-2.5 lg:left-[50%] lg:translate-x-[-50%] ${isMenuOpen ? 'bg-black' : isScrolled ? 'bg-black/85 backdrop-blur-md' : 'bg-transparent'
+          }`}
       >
         {/* Sub-header game mode ticker (desktop) */}
-        <div className="w-fit mask-[linear-gradient(to_bottom,black,black)] max-lg:hidden">
-          <div className="flex items-center gap-6">
+        <div className="w-full max-w-5xl mx-auto px-1 max-lg:hidden">
+          <div className="w-full flex items-center justify-between gap-3">
             <a
               href="#modes"
-              className="flex items-center gap-2 opacity-65 hover:opacity-100 transition-opacity"
+              className="flex items-center gap-1.5 opacity-70 hover:opacity-100 transition-opacity whitespace-nowrap shrink-0"
             >
-              <Swords className="w-4 h-4 text-[#ff5623]" />
-              <span className="text-xs font-mono tracking-tight">Boss Slayer RPG</span>
+              <Car className="w-3.5 h-3.5 text-[#ff5623] shrink-0" />
+              <span className="text-[11px] font-mono tracking-tight">Car Game — Neon Circuit</span>
             </a>
-            <div className="w-px h-6 bg-white/20" />
+            <div className="w-px h-3.5 bg-white/20 shrink-0" />
             <a
               href="#modes"
-              className="flex items-center gap-2 opacity-65 hover:opacity-100 transition-opacity"
+              className="flex items-center gap-1.5 opacity-70 hover:opacity-100 transition-opacity whitespace-nowrap shrink-0"
             >
-              <Puzzle className="w-4 h-4 text-[#ff5623]" />
-              <span className="text-xs font-mono tracking-tight">Puzzle Quest</span>
+              <Flame className="w-3.5 h-3.5 text-[#ff5623] shrink-0" />
+              <span className="text-[11px] font-mono tracking-tight">Temple Run — Lost Ruins</span>
             </a>
-            <div className="w-px h-6 bg-white/20" />
+            <div className="w-px h-3.5 bg-white/20 shrink-0" />
             <a
               href="#modes"
-              className="flex items-center gap-2 opacity-65 hover:opacity-100 transition-opacity"
+              className="flex items-center gap-1.5 opacity-70 hover:opacity-100 transition-opacity whitespace-nowrap shrink-0"
             >
-              <Flame className="w-4 h-4 text-[#ff5623]" />
-              <span className="text-xs font-mono tracking-tight">Do or Die Runner</span>
+              <Dices className="w-3.5 h-3.5 text-[#ff5623] shrink-0" />
+              <span className="text-[11px] font-mono tracking-tight">3D Fate Die Launcher</span>
             </a>
-            <div className="w-px h-6 bg-white/20" />
+            <div className="w-px h-3.5 bg-white/20 shrink-0" />
             <a
-              href="#modes"
-              className="flex items-center gap-2 opacity-65 hover:opacity-100 transition-opacity"
+              href="#mechanics"
+              className="flex items-center gap-1.5 opacity-70 hover:opacity-100 transition-opacity whitespace-nowrap shrink-0"
             >
-              <Zap className="w-4 h-4 text-[#ff5623]" />
-              <span className="text-xs font-mono tracking-tight">Quiz Battle Arena</span>
+              <SlidersHorizontal className="w-3.5 h-3.5 text-[#ff5623] shrink-0" />
+              <span className="text-[11px] font-mono tracking-tight">5–20 Custom Questions</span>
             </a>
           </div>
         </div>
 
         {/* Main Nav Bar */}
         <div>
-          <nav className="w-full max-w-400 mx-auto rounded-md flex items-center justify-between gap-10 max-lg:pb-5 lg:p-5 lg:bg-white/5 lg:backdrop-blur-xl border border-white/10">
+          <nav className="w-full max-w-5xl mx-auto rounded-md flex items-center justify-between gap-5 px-3.5 py-2 lg:px-4 lg:py-2.5 lg:bg-white/5 lg:backdrop-blur-xl border border-white/10">
             {/* Syllaborn Brand Mark */}
-            <a className="cursor-pointer flex items-center gap-3" href="/">
-              <div className="flex items-center justify-center w-8 h-8 rounded-sm bg-gradient-to-tr from-[#ff5623] to-[#ff8450] p-[1px]">
+            <a
+              className="cursor-pointer flex items-center gap-2.5 shrink-0"
+              href="#hero"
+              onPointerDown={handleHomeNavTouch}
+              onTouchStart={handleHomeNavTouch}
+              onClick={(e) => {
+                e.preventDefault();
+                handleHomeNavTouch();
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+            >
+              <div className="flex items-center justify-center w-6 h-6 rounded-sm bg-gradient-to-tr from-[#ff5623] to-[#ff8450] p-[1px]">
                 <div className="w-full h-full bg-black flex items-center justify-center">
-                  <Swords className="w-4 h-4 text-[#ff5623]" />
+                  <Swords className="w-3.5 h-3.5 text-[#ff5623]" />
                 </div>
               </div>
-              <span className="text-2xl font-mono tracking-tight font-bold text-[#fdfcf4]">
+              <span className="text-lg font-mono tracking-tight font-bold text-[#fdfcf4]">
                 SYLLABORN<span className="text-secondary">.</span>
               </span>
             </a>
 
             {/* Navigation links */}
-            <div className="w-full flex justify-center gap-10 max-lg:hidden">
+            <div className="w-full flex justify-center gap-6 max-lg:hidden">
               <a
-                className="text-base font-mono flex gap-2 transition hover:text-[#ff5623]"
+                className="text-xs sm:text-sm font-mono flex gap-1.5 transition hover:text-[#ff5623]"
                 href="#hero"
+                onPointerDown={handleHomeNavTouch}
+                onTouchStart={handleHomeNavTouch}
+                onClick={handleHomeNavTouch}
               >
                 <span className="whitespace-nowrap">Home</span>
               </a>
               <a
-                className="text-base font-mono flex gap-2 transition hover:text-[#ff5623]"
+                className="text-xs sm:text-sm font-mono flex gap-1.5 transition hover:text-[#ff5623]"
                 href="#stats"
               >
                 <span className="whitespace-nowrap">Features</span>
               </a>
               <a
-                className="text-base font-mono flex gap-2 transition hover:text-[#ff5623]"
+                className="text-xs sm:text-sm font-mono flex gap-1.5 transition hover:text-[#ff5623]"
                 href="#modes"
               >
                 <span className="whitespace-nowrap">Game Modes</span>
               </a>
               <a
-                className="text-base font-mono flex gap-2 transition hover:text-[#ff5623]"
+                className="text-xs sm:text-sm font-mono flex gap-1.5 transition hover:text-[#ff5623]"
                 href="#mechanics"
               >
                 <span className="whitespace-nowrap">Mechanics</span>
               </a>
               <a
-                className="text-base font-mono flex gap-2 transition hover:text-[#ff5623]"
+                className="text-xs sm:text-sm font-mono flex gap-1.5 transition hover:text-[#ff5623]"
                 href="#cta"
               >
                 <span className="whitespace-nowrap">Get Started</span>
@@ -336,15 +426,17 @@ export const LandingPage: React.FC = () => {
             </div>
 
             {/* Header Right Action */}
-            <div className="flex items-center gap-4">
+            <div className="flex items-center gap-3 shrink-0">
               <div className="w-full flex justify-end max-lg:hidden">
                 <button
-                  onClick={() => navigate('/dashboard')}
-                  className="w-fit bg-secondary px-8 py-3 flex justify-center items-center cursor-pointer transition-all duration-200 hover:brightness-110 active:scale-95 shadow-lg shadow-[#ff5623]/20"
+                  onPointerEnter={warmDestinationChunks}
+                  onFocus={warmDestinationChunks}
+                  onClick={(e) => handleSpellNavigate('/dashboard', e)}
+                  className="w-fit bg-secondary px-5 py-2 flex justify-center items-center cursor-pointer transition-all duration-200 hover:brightness-110 active:scale-95 shadow-lg shadow-[#ff5623]/20"
                 >
-                  <span className="text-base font-mono whitespace-nowrap text-[#fdfcf4] font-medium flex items-center gap-2">
+                  <span className="text-xs sm:text-sm font-mono whitespace-nowrap text-[#fdfcf4] font-medium flex items-center gap-1.5">
                     <span>Start Adventure</span>
-                    <ArrowRight className="w-4 h-4" />
+                    <ArrowRight className="w-3.5 h-3.5" />
                   </span>
                 </button>
               </div>
@@ -364,7 +456,12 @@ export const LandingPage: React.FC = () => {
           <div className="w-full h-[calc(100vh-100px)] flex flex-col items-center justify-center gap-8 bg-black/95 backdrop-blur-2xl lg:hidden border-t border-white/10 mt-2">
             <a
               href="#hero"
-              onClick={() => setIsMenuOpen(false)}
+              onPointerDown={handleHomeNavTouch}
+              onTouchStart={handleHomeNavTouch}
+              onClick={() => {
+                handleHomeNavTouch();
+                setIsMenuOpen(false);
+              }}
               className="text-2xl font-mono hover:text-[#ff5623]"
             >
               Home
@@ -398,11 +495,12 @@ export const LandingPage: React.FC = () => {
               Get Started
             </a>
             <button
-              onClick={() => {
+              onPointerEnter={warmDestinationChunks}
+              onClick={(e) => {
                 setIsMenuOpen(false);
-                navigate('/dashboard');
+                handleSpellNavigate('/dashboard', e);
               }}
-              className="w-64 bg-secondary py-3 text-center text-lg font-mono text-[#fdfcf4] font-medium"
+              className="w-64 bg-secondary py-3 text-center text-lg font-mono text-[#fdfcf4] font-medium cursor-pointer"
             >
               Start Adventure
             </button>
@@ -411,7 +509,7 @@ export const LandingPage: React.FC = () => {
       </header>
 
       {/* Main Content */}
-      <main className="flex flex-col gap-62.5 max-lg:gap-30 pt-0!">
+      <main className="flex flex-col gap-20 lg:gap-24 pt-0!">
         {/* HERO SECTION */}
         <section
           id="hero"
@@ -463,13 +561,15 @@ export const LandingPage: React.FC = () => {
               </h1>
 
               <p className="text-lg text-center font-mono max-lg:text-base opacity-80 max-w-xl mx-auto">
-                Syllaborn converts course PDFs into playable mini-games, midterm boss raids, and
-                semester quests with XP, levels, and persistent progress.
+                Syllaborn converts course PDFs into 3D Car Game highway races and Temple Run relic
+                sprints—powering full-screen syllabus quests with custom 5–20 question runs and XP.
               </p>
 
               <div className="flex flex-wrap items-center justify-center gap-4 pt-2">
                 <button
-                  onClick={() => navigate('/dashboard')}
+                  onPointerEnter={warmDestinationChunks}
+                  onFocus={warmDestinationChunks}
+                  onClick={(e) => handleSpellNavigate('/dashboard', e)}
                   className="bg-secondary px-8 py-3.5 flex items-center gap-2 cursor-pointer transition-all duration-200 hover:brightness-110 active:scale-95 shadow-xl shadow-[#ff5623]/25"
                 >
                   <span className="text-base font-mono text-[#fdfcf4] font-medium">
@@ -481,19 +581,28 @@ export const LandingPage: React.FC = () => {
                   href="#modes"
                   className="px-8 py-3.5 border border-white/20 bg-white/5 backdrop-blur-md font-mono text-base text-[#fdfcf4] hover:bg-white/10 transition-colors"
                 >
-                  Explore Mini-Games
+                  Explore Car &amp; Temple Run
                 </a>
               </div>
             </div>
           </div>
 
-          {/* Background Video (Atmospheric Gaming Backdrop) */}
-          <div className="w-screen h-screen absolute overflow-hidden pointer-events-none opacity-45">
-            <iframe
-              src="https://customer-h4p7oej3n1ezm93w.cloudflarestream.com/2301c26cd0f7a61546f4b3b0b167038e/iframe?muted=true&preload=true&loop=true&autoplay=true&poster=https%3A%2F%2Fcustomer-h4p7oej3n1ezm93w.cloudflarestream.com%2F2301c26cd0f7a61546f4b3b0b167038e%2Fthumbnails%2Fthumbnail.jpg%3Ftime%3D%26height%3D600&controls=false"
-              loading="lazy"
-              title="Syllaborn Background"
-              className="w-screen h-screen absolute top-[50%] left-[50%] translate-[-50%] [@media(min-aspect-ratio:16/9)]:h-[56.25vw] [@media(max-aspect-ratio:16/9)]:w-[177.78vh] pointer-events-none border-0"
+          {/* Background Video (Fast-Start Same-Origin Atmospheric Backdrop) */}
+          <div
+            aria-hidden="true"
+            className="w-screen h-screen absolute inset-0 overflow-hidden pointer-events-none opacity-45"
+          >
+            <img
+              src={HERO_POSTER_SRC}
+              alt=""
+              width={1280}
+              height={720}
+              fetchPriority="high"
+              className="w-full h-full object-cover absolute inset-0 pointer-events-none select-none"
+            />
+            <div
+              ref={heroVideoSlotRef}
+              className="w-full h-full absolute inset-0 pointer-events-none"
             />
           </div>
         </section>
@@ -502,59 +611,95 @@ export const LandingPage: React.FC = () => {
         <section
           id="stats"
           ref={statsRef}
-          className="max-w-400 w-full px-5 mx-auto flex flex-col items-center gap-20 max-lg:gap-10"
+          className="max-w-400 w-full px-5 mx-auto flex flex-col items-center gap-12 max-lg:gap-8"
         >
           <h2 className="text-[clamp(1.75rem,5vw,2.75rem)] text-center leading-none tracking-tight max-lg:text-left">
-            Syllaborn combines <span className="text-secondary">AI syllabus parsing</span> with real
-            interactive gameplay — transforming static deadlines into high-stakes quests, multi-phase
-            bosses, and semester-long victories.
+            Syllaborn pairs <span className="text-secondary">AI syllabus parsing</span> with fast 3D
+            Car Game and Temple Run gameplay — turning deadlines and course topics into Powerbox
+            challenges and semester victories.
           </h2>
 
           <div className="w-full flex gap-5 max-lg:flex-col">
             {/* Stat 1 */}
-            <div className="w-full aspect-7/5 bg-white/5 flex flex-col items-center justify-center border border-white/20 transition-all duration-300 hover:border-white/40">
-              <span className="text-[clamp(4.25rem,8vw,8rem)] font-mono tracking-tight">
+            <div className="w-full min-h-[200px] py-10 px-6 bg-white/5 flex flex-col items-center justify-center border border-white/20 transition-all duration-300 hover:border-white/40">
+              <span className="text-[clamp(3.75rem,7vw,6.5rem)] font-mono tracking-tight leading-none">
                 {modesCount > 0 ? `${modesCount}` : '0'}
               </span>
-              <span className="text-lg font-mono opacity-60 max-lg:text-base">
-                Interactive Game Modes
+              <span className="text-base sm:text-lg font-mono opacity-65 mt-2">
+                Car Game &amp; Temple Run
               </span>
             </div>
 
             {/* Stat 2 */}
-            <div className="w-full aspect-7/5 bg-white/5 flex flex-col items-center justify-center border border-white/20 transition-all duration-300 hover:border-white/40">
-              <span className="text-[clamp(4.25rem,8vw,8rem)] font-mono tracking-tight">
-                {xpCount > 0 ? `${xpCount}k+` : '0'}
+            <div className="w-full min-h-[200px] py-10 px-6 bg-white/5 flex flex-col items-center justify-center border border-white/20 transition-all duration-300 hover:border-white/40">
+              <span className="text-[clamp(3.75rem,7vw,6.5rem)] font-mono tracking-tight leading-none">
+                {xpCount > 0 ? '5–20' : '0'}
               </span>
-              <span className="text-lg font-mono opacity-60 max-lg:text-base">
-                XP Earned Across Quests
+              <span className="text-base sm:text-lg font-mono opacity-65 mt-2">
+                Custom Questions per Run
               </span>
             </div>
 
             {/* Stat 3 */}
-            <div className="w-full aspect-7/5 bg-white/5 flex flex-col items-center justify-center border border-white/20 transition-all duration-300 hover:border-white/40">
-              <span className="text-[clamp(4.25rem,8vw,8rem)] font-mono tracking-tight">
+            <div className="w-full min-h-[200px] py-10 px-6 bg-white/5 flex flex-col items-center justify-center border border-white/20 transition-all duration-300 hover:border-white/40">
+              <span className="text-[clamp(3.75rem,7vw,6.5rem)] font-mono tracking-tight leading-none">
                 {privacyPercent > 0 ? `${privacyPercent}%` : '0'}
               </span>
-              <span className="text-lg font-mono opacity-60 max-lg:text-base">
-                Local-First & Offline Privacy
+              <span className="text-base sm:text-lg font-mono opacity-65 mt-2">
+                Local-First &amp; Offline Privacy
               </span>
+            </div>
+          </div>
+
+          {/* Syllaborn 3-Step Workflow Strip */}
+          <div className="w-full grid grid-cols-1 lg:grid-cols-3 gap-5">
+            <div className="p-6 bg-white/[0.03] border border-white/15 flex flex-col gap-2.5">
+              <span className="text-xs font-mono uppercase tracking-widest text-[#ff5623]">
+                01 // Upload Syllabus PDF
+              </span>
+              <h3 className="text-lg font-bold text-[#fdfcf4]">Extract Real Course Quests</h3>
+              <p className="text-sm font-mono opacity-70 leading-relaxed">
+                AI reads your actual syllabus PDF for units, exams, and grading weights—plus lets
+                you choose 5 to 20 questions per run.
+              </p>
+            </div>
+
+            <div className="p-6 bg-white/[0.03] border border-white/15 flex flex-col gap-2.5">
+              <span className="text-xs font-mono uppercase tracking-widest text-[#ff5623]">
+                02 // Roll the 3D Fate Die
+              </span>
+              <h3 className="text-lg font-bold text-[#fdfcf4]">Random Game Selection</h3>
+              <p className="text-sm font-mono opacity-70 leading-relaxed">
+                Click LET&apos;S BEGIN to cast the Fate Die—odd rolls launch Neon Circuit Car Game,
+                even rolls launch Lost Ruins Temple Run.
+              </p>
+            </div>
+
+            <div className="p-6 bg-white/[0.03] border border-white/15 flex flex-col gap-2.5">
+              <span className="text-xs font-mono uppercase tracking-widest text-[#ff5623]">
+                03 // Smash Powerboxes Full Screen
+              </span>
+              <h3 className="text-lg font-bold text-[#fdfcf4]">Supercharge &amp; Earn XP</h3>
+              <p className="text-sm font-mono opacity-70 leading-relaxed">
+                Answer syllabus checkpoints in full-screen 3D action to supercharge game powers,
+                complete quests, and track semester mastery.
+              </p>
             </div>
           </div>
         </section>
 
-        {/* GAME MODES (6-CARD PORTFOLIO GRID) */}
+        {/* GAME MODES */}
         <section
           id="modes"
-          className="max-w-400 w-full px-5 mx-auto flex flex-col gap-20 max-lg:gap-10"
+          className="max-w-400 w-full px-5 mx-auto flex flex-col gap-12 max-lg:gap-8"
         >
           <div className="flex flex-col items-center justify-center gap-5">
             <h2 className="text-center text-[clamp(1.75rem,5vw,2.75rem)] leading-none tracking-tight">
-              Playable Academic Mini-Games
+              Playable 3D Games &amp; Core Tools
             </h2>
             <p className="max-w-180 text-center font-mono text-lg opacity-70 max-lg:text-base">
-              Every course assessment, milestone, and exam becomes an interactive challenge tailored
-              directly to your course topics.
+              Choose between Car Game — Neon Circuit and Temple Run — Lost Ruins, or roll the Fate
+              Die to conquer 5 to 20 syllabus-grounded questions every run.
             </p>
           </div>
 
@@ -583,7 +728,9 @@ export const LandingPage: React.FC = () => {
                   </p>
 
                   <button
-                    onClick={() => navigate(mode.route)}
+                    onPointerEnter={warmDestinationChunks}
+                    onFocus={warmDestinationChunks}
+                    onClick={(e) => handleSpellNavigate(mode.route, e)}
                     className="w-fit bg-secondary px-8 py-2.5 mt-2 flex justify-center cursor-pointer transition-all duration-200 hover:brightness-110 active:scale-95"
                   >
                     <span className="text-sm font-mono whitespace-nowrap text-[#fdfcf4] font-medium flex items-center gap-2">
@@ -629,15 +776,15 @@ export const LandingPage: React.FC = () => {
         {/* MECHANICS & CAPABILITIES GLITCH GRID */}
         <section
           id="mechanics"
-          className="max-w-400 w-full px-5 mx-auto flex flex-col gap-20 max-lg:gap-10"
+          className="max-w-400 w-full px-5 mx-auto flex flex-col gap-12 max-lg:gap-8"
         >
           <div className="flex flex-col items-center justify-center gap-5">
             <h2 className="text-center text-[clamp(1.75rem,5vw,2.75rem)] leading-none tracking-tight">
               Engineered for Academic Mastery
             </h2>
             <p className="max-w-180 text-center font-mono text-lg opacity-70 max-lg:text-base">
-              Every quest, boss encounter, and puzzle is driven by syllabus-grounded AI, dynamic
-              difficulty scaling, and pedagogical reinforcement.
+              Every Car Game race and Temple Run sprint is powered by syllabus-grounded AI, custom
+              5–20 question checkpoints, and pedagogical reinforcement.
             </p>
           </div>
 
@@ -653,9 +800,8 @@ export const LandingPage: React.FC = () => {
                   className="w-full aspect-4/3 flex flex-col items-center justify-center relative pointer-events-none border-b border-r border-white/10 p-6 overflow-hidden text-center transition-all duration-300"
                 >
                   <div
-                    className={`flex flex-col items-center gap-2 transition-all duration-300 ${
-                      isGlitching ? 'scale-105 filter drop-shadow-[2px_0_0_#ff5623]' : 'scale-100'
-                    }`}
+                    className={`flex flex-col items-center gap-2 transition-all duration-300 ${isGlitching ? 'scale-105 filter drop-shadow-[2px_0_0_#ff5623]' : 'scale-100'
+                      }`}
                   >
                     <div className="mb-1 p-2 rounded-full bg-white/5 border border-white/10">
                       {activeItem.icon}
@@ -676,7 +822,7 @@ export const LandingPage: React.FC = () => {
         {/* CTA SECTION */}
         <section
           id="cta"
-          className="max-w-full w-screen h-screen p-5 relative flex items-center justify-center overflow-hidden max-lg:max-h-175"
+          className="max-w-full w-screen min-h-[540px] py-24 p-5 relative flex items-center justify-center overflow-hidden"
         >
           {/* Background Image */}
           <div className="w-full h-full absolute flex items-center justify-center">
@@ -737,7 +883,9 @@ export const LandingPage: React.FC = () => {
 
               <div className="flex flex-wrap items-center justify-center gap-4">
                 <button
-                  onClick={() => navigate('/dashboard')}
+                  onPointerEnter={warmDestinationChunks}
+                  onFocus={warmDestinationChunks}
+                  onClick={(e) => handleSpellNavigate('/dashboard', e)}
                   className="w-fit bg-secondary px-10 py-3.5 flex justify-center items-center cursor-pointer transition-all duration-200 hover:brightness-110 active:scale-95 shadow-xl shadow-[#ff5623]/25"
                 >
                   <span className="text-base font-mono whitespace-nowrap text-[#fdfcf4] font-medium flex items-center gap-2">
@@ -746,8 +894,8 @@ export const LandingPage: React.FC = () => {
                   </span>
                 </button>
                 <button
-                  onClick={() => navigate('/quest-map')}
-                  className="w-fit border border-white/20 bg-white/5 backdrop-blur-md px-8 py-3.5 font-mono text-base text-[#fdfcf4] hover:bg-white/10 transition-colors"
+                  onClick={(e) => handleSpellNavigate('/quest-map', e)}
+                  className="w-fit border border-white/20 bg-white/5 backdrop-blur-md px-8 py-3.5 font-mono text-base text-[#fdfcf4] hover:bg-white/10 transition-colors cursor-pointer"
                 >
                   View Quest Map
                 </button>
@@ -758,7 +906,7 @@ export const LandingPage: React.FC = () => {
       </main>
 
       {/* FOOTER */}
-      <footer className="max-w-400 w-full min-h-95 p-5 pt-62.5 mx-auto flex flex-col justify-between gap-15 max-lg:pt-30 border-t border-white/10 mt-20">
+      <footer className="max-w-400 w-full p-5 pt-16 pb-8 mx-auto flex flex-col justify-between gap-12 border-t border-white/10 mt-8">
         <div className="w-full grid grid-cols-[1fr_0.75fr] gap-10 max-lg:grid-cols-1">
           <div className="flex flex-col gap-7 justify-between">
             <h2 className="text-[clamp(1.75rem,5vw,3rem)] leading-none tracking-tight">
@@ -795,6 +943,9 @@ export const LandingPage: React.FC = () => {
                 <a
                   className="text-base font-mono flex gap-2 transition hover:text-[#ff5623]"
                   href="#hero"
+                  onPointerDown={handleHomeNavTouch}
+                  onTouchStart={handleHomeNavTouch}
+                  onClick={handleHomeNavTouch}
                 >
                   <span className="whitespace-nowrap">Home</span>
                 </a>
@@ -817,8 +968,9 @@ export const LandingPage: React.FC = () => {
                   <span className="whitespace-nowrap">Mechanics</span>
                 </a>
                 <button
-                  onClick={() => navigate('/dashboard')}
-                  className="text-base font-mono text-left transition hover:text-[#ff5623]"
+                  onPointerEnter={warmDestinationChunks}
+                  onClick={(e) => handleSpellNavigate('/dashboard', e)}
+                  className="text-base font-mono text-left transition hover:text-[#ff5623] cursor-pointer"
                 >
                   <span className="whitespace-nowrap">Dashboard</span>
                 </button>
@@ -829,32 +981,32 @@ export const LandingPage: React.FC = () => {
               <h4 className="text-xl opacity-60 font-mono">Adventure</h4>
               <div className="flex flex-col gap-3">
                 <button
-                  onClick={() => navigate('/quests')}
-                  className="text-base font-mono text-left transition hover:text-[#ff5623]"
+                  onClick={(e) => handleSpellNavigate('/quests', e)}
+                  className="text-base font-mono text-left transition hover:text-[#ff5623] cursor-pointer"
                 >
                   <span className="whitespace-nowrap">Quest Log</span>
                 </button>
                 <button
-                  onClick={() => navigate('/bosses')}
-                  className="text-base font-mono text-left transition hover:text-[#ff5623]"
+                  onClick={(e) => handleSpellNavigate('/bosses', e)}
+                  className="text-base font-mono text-left transition hover:text-[#ff5623] cursor-pointer"
                 >
                   <span className="whitespace-nowrap">Boss Battles</span>
                 </button>
                 <button
-                  onClick={() => navigate('/quest-map')}
-                  className="text-base font-mono text-left transition hover:text-[#ff5623]"
+                  onClick={(e) => handleSpellNavigate('/quest-map', e)}
+                  className="text-base font-mono text-left transition hover:text-[#ff5623] cursor-pointer"
                 >
                   <span className="whitespace-nowrap">Semester Map</span>
                 </button>
                 <button
-                  onClick={() => navigate('/analytics')}
-                  className="text-base font-mono text-left transition hover:text-[#ff5623]"
+                  onClick={(e) => handleSpellNavigate('/analytics', e)}
+                  className="text-base font-mono text-left transition hover:text-[#ff5623] cursor-pointer"
                 >
                   <span className="whitespace-nowrap">Analytics</span>
                 </button>
                 <button
-                  onClick={() => navigate('/rewards')}
-                  className="text-base font-mono text-left transition hover:text-[#ff5623]"
+                  onClick={(e) => handleSpellNavigate('/rewards', e)}
+                  className="text-base font-mono text-left transition hover:text-[#ff5623] cursor-pointer"
                 >
                   <span className="whitespace-nowrap">Trophy Case</span>
                 </button>
@@ -863,24 +1015,30 @@ export const LandingPage: React.FC = () => {
           </div>
         </div>
 
-        {/* Copyright & Credits */}
-        <div className="w-full flex items-center justify-between gap-3 max-lg:flex-col max-lg:items-start pt-8 border-t border-white/5">
-          <span className="font-mono max-lg:opacity-60 text-sm">
-            2026© Syllaborn | All Rights Reserved
-          </span>
-
-          <div className="flex gap-6">
-            <span className="text-sm font-mono opacity-60">
-              Offline-First & LocalStorage Powered
+        {/* Footer Credits & Alignment */}
+        <div className="w-full pt-8 border-t border-white/10 flex flex-col gap-3.5">
+          <div className="w-full grid grid-cols-1 lg:grid-cols-3 items-center gap-3 text-xs sm:text-sm font-mono">
+            <span className="text-[#fdfcf4]/65 text-left lg:justify-self-start">
+              Offline-First &amp; LocalStorage Powered
             </span>
-            <span className="text-sm font-mono opacity-60">
+
+            <span className="text-[#fdfcf4]/65 text-left lg:text-center lg:justify-self-center">
               Zero External Database Required
+            </span>
+
+            <span className="text-[#fdfcf4]/90 text-left lg:text-right lg:justify-self-end">
+              Turn Your Syllabus Into Your Next Adventure
             </span>
           </div>
 
-          <span className="font-mono text-sm">
-            Turn Your Syllabus Into Your Next Adventure
-          </span>
+          <div className="w-full flex items-center justify-end">
+            <span
+              className="text-[8px] leading-none font-mono text-[#ff8450]/75 tracking-wide"
+              style={{ fontSize: '8px', lineHeight: 1 }}
+            >
+              Admin: Tony K
+            </span>
+          </div>
         </div>
       </footer>
     </div>

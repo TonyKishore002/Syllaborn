@@ -3,30 +3,26 @@ import { useNavigate } from 'react-router-dom';
 import {
   ShieldAlert,
   Swords,
-  Calendar,
   CheckCircle2,
   FileUp,
-  Percent,
   Sparkles,
-  ArrowRight,
   Crown,
   Heart,
-  Check,
   Gamepad2,
 } from 'lucide-react';
-import { Button } from '../components/ui/Button';
-import { Badge } from '../components/ui/Badge';
-import { Card } from '../components/ui/Card';
 import { ProgressBar } from '../components/ui/ProgressBar';
 import { EmptyState } from '../components/ui/EmptyState';
 import { SyllabusUploadModal } from '../components/syllabus/SyllabusUploadModal';
 import { BossSlayerModal } from '../components/boss/BossSlayerModal';
+import { QuestionCountPicker } from '../components/game/QuestionCountPicker';
+import { clampQuestionCount } from '../lib/game-generator';
 import { useSyllaborn } from '../hooks/useSyllaborn';
 import { Course, Milestone } from '../types';
 
 export const BossFightsPage: React.FC = () => {
   const navigate = useNavigate();
-  const { courses, milestones } = useSyllaborn();
+  const { courses, milestones, settings, updateSettings } = useSyllaborn();
+  const selectedQuestionCount = clampQuestionCount(settings.preferredQuestionCount);
 
   const [isUploadModalOpen, setIsUploadModalOpen] = useState(false);
   const [isArenaOpen, setIsArenaOpen] = useState(false);
@@ -78,11 +74,28 @@ export const BossFightsPage: React.FC = () => {
           </p>
         </div>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <QuestionCountPicker
+            variant="compact"
+            tone="valorant"
+            label="Qns (5–20)"
+            value={selectedQuestionCount}
+            onChange={(next) => updateSettings({ preferredQuestionCount: next })}
+          />
           <button
             type="button"
-            onClick={() => handleLaunchArena(bossAssessments[0] || null, courses[0] || null)}
-            className="btn-valorant-primary text-xs py-2 px-4"
+            disabled={bossAssessments.length === 0}
+            onClick={() => {
+              const firstBoss = bossAssessments[0] || null;
+              const bossCourse = firstBoss ? courses.find((c) => c.id === firstBoss.courseId) || null : null;
+              handleLaunchArena(firstBoss, bossCourse);
+            }}
+            className="btn-valorant-primary text-xs py-2 px-4 disabled:opacity-50 disabled:cursor-not-allowed"
+            title={
+              bossAssessments.length === 0
+                ? 'Upload a course syllabus or create an exam assessment first'
+                : 'Launch Boss Slayer Arena'
+            }
           >
             <Crown className="w-4 h-4 mr-1 text-white" />
             <span>PLAY BOSS SLAYER ARENA</span>
@@ -155,9 +168,8 @@ export const BossFightsPage: React.FC = () => {
             return (
               <div
                 key={boss.id}
-                className={`p-6 rounded-2xl bg-[#0F0A0C]/90 border border-red-500/25 hover:border-[#FF4655] space-y-4 shadow-xl transition-all ${
-                  isDefeated ? 'opacity-80' : ''
-                }`}
+                className={`p-6 rounded-2xl bg-[#0F0A0C]/90 border border-red-500/25 hover:border-[#FF4655] space-y-4 shadow-xl transition-all ${isDefeated ? 'opacity-80' : ''
+                  }`}
               >
                 {/* Boss Header */}
                 <div className="flex items-start justify-between gap-3">
@@ -165,13 +177,12 @@ export const BossFightsPage: React.FC = () => {
                     {/* Boss Avatar Dial */}
                     <div className="w-16 h-16 rounded-xl bg-[#180A0D] border border-red-500/40 p-1 flex items-center justify-center shrink-0 shadow-[0_0_15px_rgba(255,70,85,0.3)]">
                       <div
-                        className={`w-full h-full rounded-lg bg-[#0B0608] flex items-center justify-center text-2xl border ${
-                          isDefeated
+                        className={`w-full h-full rounded-lg bg-[#0B0608] flex items-center justify-center text-2xl border ${isDefeated
                             ? 'border-emerald-500/40 text-emerald-200'
                             : isFinal
-                            ? 'border-red-500 text-red-200 shadow-[0_0_15px_rgba(255,70,85,0.7)]'
-                            : 'border-[#FF4655]/40 text-[#FF4655]'
-                        }`}
+                              ? 'border-red-500 text-red-200 shadow-[0_0_15px_rgba(255,70,85,0.7)]'
+                              : 'border-[#FF4655]/40 text-[#FF4655]'
+                          }`}
                       >
                         {isDefeated ? '🏆' : isFinal ? '👑' : '🐉'}
                       </div>
@@ -187,11 +198,10 @@ export const BossFightsPage: React.FC = () => {
                           {course?.courseCode || 'SECTOR'}
                         </span>
                         <span
-                          className={`text-[9px] uppercase font-tech font-bold px-2 py-0.5 rounded border ${
-                            isFinal
+                          className={`text-[9px] uppercase font-tech font-bold px-2 py-0.5 rounded border ${isFinal
                               ? 'bg-rose-500/20 text-rose-300 border-rose-500/40'
                               : 'bg-amber-500/15 text-amber-300 border-amber-500/30'
-                          }`}
+                            }`}
                         >
                           {isFinal ? 'Final Raid Boss' : 'Major Exam Boss'}
                         </span>
@@ -203,11 +213,10 @@ export const BossFightsPage: React.FC = () => {
                     </div>
                   </div>
 
-                  <span className={`px-2.5 py-0.5 rounded text-[10px] font-tech font-bold uppercase border ${
-                    isDefeated
+                  <span className={`px-2.5 py-0.5 rounded text-[10px] font-tech font-bold uppercase border ${isDefeated
                       ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
                       : 'bg-rose-500/20 text-rose-300 border-rose-500/40'
-                  }`}>
+                    }`}>
                     {isDefeated ? 'Defeated' : boss.dueDate ? boss.dueDate : 'Date TBA'}
                   </span>
                 </div>

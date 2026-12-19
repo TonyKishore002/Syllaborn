@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   FileUp,
@@ -9,12 +9,17 @@ import {
   Play,
   Heart,
   Gamepad2,
+  Plus,
 } from 'lucide-react';
 import { Modal } from '../ui/Modal';
 import { Button } from '../ui/Button';
+import { QuestionCountPicker } from '../game/QuestionCountPicker';
 import { useSyllaborn } from '../../hooks/useSyllaborn';
 import { extractTextFromPDF } from '../../services/pdf-extractor.service';
-import { requestSyllabusAnalysis } from '../../services/ai-client.service';
+import {
+  requestSyllabusAnalysis,
+  requestTopicGameGeneration,
+} from '../../services/ai-client.service';
 import {
   AISyllabusResponse,
   Course,
@@ -24,7 +29,6 @@ import {
   MilestoneType,
   GameMode,
   GameQuestion,
-  PuzzleData,
 } from '../../types';
 import {
   calculateBossHp,
@@ -32,9 +36,8 @@ import {
   determineDifficultyCategory,
 } from '../../lib/gamification';
 import {
-  generateFallbackGameConfig,
-  generateFallbackQuestions,
-  selectIntelligentGameMode,
+  clampQuestionCount,
+  normalizeGameMode,
   sanitizeGameConfig,
 } from '../../lib/game-generator';
 import { triggerQuestCelebration, triggerLevelUpCelebration } from '../../lib/celebration';
@@ -49,12 +52,15 @@ export type ProcessingPipelineStep =
   | 'uploaded'
   | 'extracting_content'
   | 'analyzing_syllabus'
-  | 'generating_quests'
-  | 'generating_game_questions'
   | 'validating_game_content'
   | 'ready_to_play';
 
 type ModalStage = 'upload' | 'processing' | 'review' | 'manual_fallback';
+
+function extractErrorMessage(err: unknown, fallback: string): string {
+  if (err instanceof Error && err.message) return err.message;
+  return fallback;
+}
 
 export const SyllabusUploadModal: React.FC<SyllabusUploadModalProps> = ({
   isOpen,
@@ -64,6 +70,8 @@ export const SyllabusUploadModal: React.FC<SyllabusUploadModalProps> = ({
   const navigate = useNavigate();
   const {
     courses,
+    settings,
+    updateSettings,
     saveCourse,
     saveUnits,
     saveMilestone,
@@ -74,13 +82,22 @@ export const SyllabusUploadModal: React.FC<SyllabusUploadModalProps> = ({
   } = useSyllaborn();
 
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const abortControllerRef = useRef<AbortController | null>(null);
+  const selectedQuestionCount = clampQuestionCount(settings.preferredQuestionCount);
+
+  const [questionCount, setQuestionCount] = useState<number>(selectedQuestionCount);
+  const handleQuestionCountChange = (nextCount: number) => {
+    const clamped = clampQuestionCount(nextCount);
+    setQuestionCount(clamped);
+    updateSettings({ preferredQuestionCount: clamped });
+  };
 
   const [stage, setStage] = useState<ModalStage>('upload');
   const [pipelineStep, setPipelineStep] = useState<ProcessingPipelineStep>('uploaded');
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
-  const [targetCourseId] = useState<string>(
-    defaultCourseId || (courses[0]?.id ?? 'new')
-  );
+  const targetCourseId = defaultCourseId || 'new';
+  const [activeDocId, setActiveDocId] = useState<string | null>(null);
+  const [activeJobId, setActiveJobId] = useState<string | null>(null);
 
   // Extraction State
   const [extractionProgress, setExtractionProgress] = useState(0);
@@ -88,6 +105,7 @@ export const SyllabusUploadModal: React.FC<SyllabusUploadModalProps> = ({
   const [pageCount, setPageCount] = useState(0);
   const [wordCount, setWordCount] = useState(0);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [reviewError, setReviewError] = useState<string | null>(null);
 
   // Review State
   const [reviewCourseName, setReviewCourseName] = useState('');
@@ -108,7 +126,6 @@ export const SyllabusUploadModal: React.FC<SyllabusUploadModalProps> = ({
         game_mode: GameMode;
         difficulty: 'easy' | 'medium' | 'hard';
         questions: GameQuestion[];
-        puzzle_data?: PuzzleData | null;
       }>;
     }>
   >([]);
@@ -127,7 +144,8 @@ export const SyllabusUploadModal: React.FC<SyllabusUploadModalProps> = ({
       boss_name?: string;
       confidence?: number;
       evidence?: string | null;
-      questions?: GameQuestion[];
+      game_mode: GameMode;
+      questions: GameQuestion[];
     }>
   >([]);
   const [isDuplicateCourse, setIsDuplicateCourse] = useState(false);
@@ -137,23 +155,42 @@ export const SyllabusUploadModal: React.FC<SyllabusUploadModalProps> = ({
   const [manualCourseCode, setManualCourseCode] = useState('');
   const [manualUnitName, setManualUnitName] = useState('');
   const [manualQuestTitle, setManualQuestTitle] = useState('');
+  const [manualGameMode, setManualGameMode] = useState<GameMode>('car-game');
+  const [manualSyllabusExcerpt, setManualSyllabusExcerpt] = useState('');
+  const [manualQuestionText, setManualQuestionText] = useState('');
+  const [manualOptionA, setManualOptionA] = useState('');
+  const [manualOptionB, setManualOptionB] = useState('');
+  const [manualCorrectOption, setManualCorrectOption] = useState<0 | 1>(0);
   const [manualAssessmentName, setManualAssessmentName] = useState('');
   const [manualAssessmentDate, setManualAssessmentDate] = useState('');
   const [manualAssessmentWeight, setManualAssessmentWeight] = useState<string>('');
   const [manualFormError, setManualFormError] = useState<string | null>(null);
+  const [isManualSaving, setIsManualSaving] = useState(false);
+
+  useEffect(() => {
+    return () => {
+      abortControllerRef.current?.abort();
+    };
+  }, []);
 
   const resetWorkflow = () => {
+    abortControllerRef.current?.abort();
+    abortControllerRef.current = null;
     setStage('upload');
     setPipelineStep('uploaded');
     setSelectedFile(null);
+    setActiveDocId(null);
+    setActiveJobId(null);
     setExtractedText('');
     setExtractionProgress(0);
     setErrorMessage(null);
+    setReviewError(null);
     setReviewMilestones([]);
     setReviewCategories([]);
     setReviewUnits([]);
     setIsDuplicateCourse(false);
     setManualFormError(null);
+    setIsManualSaving(false);
   };
 
   // Step 1: Read and Extract PDF
@@ -181,7 +218,7 @@ export const SyllabusUploadModal: React.FC<SyllabusUploadModalProps> = ({
       if (!result.success || !result.text || result.text.trim().length === 0) {
         setErrorMessage(
           result.error ||
-            'This PDF appears to contain scanned pages or unreadable text. Please upload a text-based PDF or add its content manually.'
+            'This PDF appears to contain scanned pages or unreadable text. Please upload a text-based PDF or enter your course details manually.'
         );
         return;
       }
@@ -190,22 +227,30 @@ export const SyllabusUploadModal: React.FC<SyllabusUploadModalProps> = ({
       setPageCount(result.numPages);
       setWordCount(result.wordCount);
 
-      // Proceed immediately to Stages 3-6: AI Analysis & Game Generation
+      // Proceed directly to AI analysis using extracted PDF text
       await executeAIAnalysis(result.text, file.name, file.size);
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Extraction error:', err);
-      setErrorMessage(err.message || 'Failed to read PDF file.');
+      setErrorMessage(extractErrorMessage(err, 'Failed to read PDF file.'));
     }
   };
 
-  // Step 2: Analyze Syllabus & Generate Playable Game Content via Backend
+  // Step 2: Analyze Syllabus & Extract Real Playable Questions via Backend AI
   const executeAIAnalysis = async (text: string, filename: string, filesize: number) => {
+    abortControllerRef.current?.abort();
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
+
     setStage('processing');
     setPipelineStep('analyzing_syllabus');
     setErrorMessage(null);
+    setReviewError(null);
 
     const docId = crypto.randomUUID();
     const jobId = crypto.randomUUID();
+    const startedAt = new Date().toISOString();
+    setActiveDocId(docId);
+    setActiveJobId(jobId);
 
     saveDocument({
       id: docId,
@@ -213,8 +258,8 @@ export const SyllabusUploadModal: React.FC<SyllabusUploadModalProps> = ({
       originalFilename: filename,
       fileSizeBytes: filesize,
       processingStatus: 'analyzing_syllabus',
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
+      createdAt: startedAt,
+      updatedAt: startedAt,
     });
 
     saveJob({
@@ -222,187 +267,212 @@ export const SyllabusUploadModal: React.FC<SyllabusUploadModalProps> = ({
       documentId: docId,
       status: 'analyzing_syllabus',
       attemptCount: 1,
-      startedAt: new Date().toISOString(),
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
+      startedAt,
+      createdAt: startedAt,
+      updatedAt: startedAt,
     });
 
     try {
-      // Simulate/advance pipeline states for clear feedback
-      const aiPromise = requestSyllabusAnalysis(text);
-
-      // Advance visual state to generating quests
-      setTimeout(() => {
-        setPipelineStep((prev) => (prev === 'analyzing_syllabus' ? 'generating_quests' : prev));
-      }, 2500);
-
-      // Advance visual state to generating game questions
-      setTimeout(() => {
-        setPipelineStep((prev) =>
-          prev === 'generating_quests' || prev === 'analyzing_syllabus'
-            ? 'generating_game_questions'
-            : prev
-        );
-      }, 5500);
-
-      const response = await aiPromise;
+      const response = await requestSyllabusAnalysis(text, {
+        signal: controller.signal,
+        questionCount,
+      });
+      if (controller.signal.aborted) return;
 
       if (!response.success || !response.data) {
-        setErrorMessage(response.error || 'AI analysis could not be completed.');
+        const failedAt = new Date().toISOString();
+        const errMsg = response.error || 'AI analysis could not be completed.';
+        setErrorMessage(errMsg);
+        saveDocument({
+          id: docId,
+          courseId: targetCourseId === 'new' ? 'pending' : targetCourseId,
+          originalFilename: filename,
+          fileSizeBytes: filesize,
+          processingStatus: 'failed',
+          processingError: errMsg,
+          createdAt: startedAt,
+          updatedAt: failedAt,
+        });
         saveJob({
           id: jobId,
           documentId: docId,
           status: 'failed',
           attemptCount: 1,
-          lastError: response.error,
-          finishedAt: new Date().toISOString(),
-          startedAt: new Date().toISOString(),
-          createdAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString(),
+          lastError: errMsg,
+          startedAt,
+          finishedAt: failedAt,
+          createdAt: startedAt,
+          updatedAt: failedAt,
         });
         return;
       }
 
-      // Validating game content stage
+      // Validating extracted game content truthfully
       setPipelineStep('validating_game_content');
 
       const aiData: AISyllabusResponse = response.data;
+      const cName = (aiData.course_name || '').trim() || filename.replace(/\.pdf$/i, '').trim();
+      const cCode = (aiData.course_code || '').trim().toUpperCase();
 
-      // Extract Course & Region
-      const cName = aiData.course_name || filename.replace('.pdf', '') || 'New Course';
-      const cCode = aiData.course_code || 'CRS-101';
-      setReviewCourseName(cName);
-      setReviewCourseCode(cCode);
-      setReviewRegionName(aiData.region_name || `Realm of ${cName}`);
+      const parsedUnits = (aiData.units || [])
+        .map((u, uIdx) => {
+          const parsedTopics = (u.topics || [])
+            .map((t) => {
+              const mode = normalizeGameMode(t.game_mode) || 'car-game';
+              const { sanitizedConfig } = sanitizeGameConfig({
+                questId: crypto.randomUUID(),
+                topic: t.title,
+                gameMode: mode,
+                difficulty: t.difficulty || 'easy',
+                questions: Array.isArray(t.questions) ? t.questions : [],
+              });
 
-      // Check for duplicate course
-      const duplicateExists = courses.some(
-        (c) =>
-          c.courseName.toLowerCase() === cName.toLowerCase() ||
-          c.courseCode.toLowerCase() === cCode.toLowerCase()
-      );
-      setIsDuplicateCourse(duplicateExists);
+              return {
+                id: crypto.randomUUID(),
+                title: (t.title || '').trim(),
+                quest_title: (t.quest_title || '').trim() || `Master ${t.title}`,
+                description: t.description || '',
+                game_mode: sanitizedConfig.gameMode,
+                difficulty: sanitizedConfig.difficulty || 'easy',
+                questions: sanitizedConfig.questions,
+              };
+            })
+            .filter((t) => t.title.length > 0);
 
-      // Extract Units (Locations) & Topics (Quests) with Game Configurations
-      let parsedUnits = (aiData.units || []).map((u, uIdx) => ({
-        id: crypto.randomUUID(),
-        unit_number: u.unit_number || uIdx + 1,
-        title: u.title || `Unit ${uIdx + 1}`,
-        location_name:
-          u.location_name || `Location ${uIdx + 1}: ${u.title || 'Sanctum of Knowledge'}`,
-        description: u.description || '',
-        topics: (u.topics || []).map((t) => {
-          const gameMode = t.game_mode || selectIntelligentGameMode(t.title, t.description);
-          const rawQuestions = t.questions && t.questions.length > 0
-            ? t.questions
-            : generateFallbackQuestions(t.title, cName);
+          return {
+            id: crypto.randomUUID(),
+            unit_number: u.unit_number || uIdx + 1,
+            title: (u.title || '').trim() || `Unit ${uIdx + 1}`,
+            location_name:
+              (u.location_name || '').trim() || `Unit ${uIdx + 1}: ${u.title || 'Course Module'}`,
+            description: u.description || '',
+            topics: parsedTopics,
+          };
+        })
+        .filter((u) => u.topics.length > 0);
 
+      const parsedMilestones = (aiData.milestones || [])
+        .map((m) => {
+          const matchingAssessment = (aiData.assessments || []).find(
+            (a) => a.title.toLowerCase() === m.title.toLowerCase()
+          );
+          const rawQuestions = Array.isArray(matchingAssessment?.questions)
+            ? matchingAssessment.questions
+            : [];
+          const bossGameMode: GameMode =
+            m.type === 'midterm' || m.type === 'final_exam' ? 'temple-run' : 'car-game';
           const { sanitizedConfig } = sanitizeGameConfig({
             questId: crypto.randomUUID(),
-            topic: t.title,
-            gameMode,
-            difficulty: t.difficulty || 'easy',
+            topic: m.title,
+            gameMode: bossGameMode,
+            difficulty: 'hard',
             questions: rawQuestions,
-            puzzleData: t.puzzle_data,
           });
 
           return {
             id: crypto.randomUUID(),
-            title: t.title,
-            quest_title: t.quest_title || `Quest: Master ${t.title}`,
-            description: t.description || '',
-            game_mode: sanitizedConfig.gameMode,
-            difficulty: sanitizedConfig.difficulty || 'easy',
-            questions: sanitizedConfig.questions,
-            puzzle_data: sanitizedConfig.puzzleData,
-          };
-        }),
-      }));
-
-      // Ensure at least 1 unit with topics exists
-      if (parsedUnits.length === 0) {
-        const fallbackConfig = generateFallbackGameConfig(
-          'Foundations & Core Principles',
-          cName,
-          'car-game'
-        );
-        parsedUnits = [
-          {
-            id: crypto.randomUUID(),
-            unit_number: 1,
-            title: 'Foundations & Core Principles',
-            location_name: 'The Outpost of Foundations',
-            description: 'Core introductory study',
-            topics: [
-              {
-                id: crypto.randomUUID(),
-                title: 'Introduction & Core Concepts',
-                quest_title: 'Survey the Realm of Study',
-                description: 'Core foundational principles',
-                game_mode: fallbackConfig.gameMode,
-                difficulty: fallbackConfig.difficulty || 'easy',
-                questions: fallbackConfig.questions,
-                puzzle_data: fallbackConfig.puzzleData,
-              },
-            ],
-          },
-        ];
-      }
-      setReviewUnits(parsedUnits);
-
-      // Extract Assessments & Bosses with Exam Questions
-      setReviewCategories(aiData.grading_structure || []);
-      setReviewMilestones(
-        (aiData.milestones || []).map((m) => {
-          const matchingAssessment = (aiData.assessments || []).find(
-            (a) => a.title.toLowerCase() === m.title.toLowerCase()
-          );
-          const questions =
-            matchingAssessment?.questions && matchingAssessment.questions.length > 0
-              ? matchingAssessment.questions
-              : generateFallbackQuestions(m.title, cName);
-
-          return {
-            id: crypto.randomUUID(),
-            title: m.title,
+            title: (m.title || '').trim(),
             description: m.description,
             type: m.type || 'assignment',
             weight_percent: m.weight_percent ?? null,
             due_date: m.due_date ?? null,
             due_time: m.due_time ?? null,
-            boss_name: matchingAssessment?.boss_name || `Guardian of ${m.title}`,
+            boss_name: matchingAssessment?.boss_name || m.title,
             confidence: m.confidence ?? 0.9,
             evidence: m.evidence ?? null,
-            questions,
+            game_mode: bossGameMode,
+            questions: sanitizedConfig.questions,
           };
         })
-      );
+        .filter((m) => m.title.length > 0);
 
-      // Ready to play!
+      if (parsedUnits.length === 0 && parsedMilestones.length === 0) {
+        const errMsg =
+          'No real course units, topics, or graded assessments could be extracted from this PDF. Please verify this is a text-based syllabus or add course details manually.';
+        const failedAt = new Date().toISOString();
+        setErrorMessage(errMsg);
+        saveJob({
+          id: jobId,
+          documentId: docId,
+          status: 'failed',
+          attemptCount: 1,
+          lastError: errMsg,
+          startedAt,
+          finishedAt: failedAt,
+          createdAt: startedAt,
+          updatedAt: failedAt,
+        });
+        return;
+      }
+
+      setReviewCourseName(cName);
+      setReviewCourseCode(cCode);
+      setReviewRegionName((aiData.region_name || '').trim() || (cName ? `Realm of ${cName}` : ''));
+
+      const duplicateExists = courses.some(
+        (c) =>
+          (cName && c.courseName.toLowerCase() === cName.toLowerCase()) ||
+          (cCode && c.courseCode.toLowerCase() === cCode.toLowerCase())
+      );
+      setIsDuplicateCourse(duplicateExists);
+      setReviewUnits(parsedUnits);
+      setReviewCategories(aiData.grading_structure || []);
+      setReviewMilestones(parsedMilestones);
+
+      const readyAt = new Date().toISOString();
+      saveDocument({
+        id: docId,
+        courseId: targetCourseId === 'new' ? 'pending' : targetCourseId,
+        originalFilename: filename,
+        fileSizeBytes: filesize,
+        processingStatus: 'awaiting_review',
+        createdAt: startedAt,
+        updatedAt: readyAt,
+      });
+
+      saveJob({
+        id: jobId,
+        documentId: docId,
+        status: 'awaiting_review',
+        attemptCount: 1,
+        startedAt,
+        createdAt: startedAt,
+        updatedAt: readyAt,
+      });
+
       setPipelineStep('ready_to_play');
-      setTimeout(() => {
-        setStage('review');
-      }, 600);
-    } catch (err: any) {
+      setStage('review');
+    } catch (err: unknown) {
+      if (controller.signal.aborted) return;
       console.error('AI Analysis failed:', err);
-      setErrorMessage(err.message || 'Failed to contact AI backend.');
+      const errMsg = extractErrorMessage(err, 'Failed to contact AI backend.');
+      setErrorMessage(errMsg);
     }
   };
 
-  // Step 3 & 4: Commit and Save the RPG World to LocalStorage
+  // Step 3 & 4: Commit and Save Real Course Data to LocalStorage
   const handleStartMyAdventure = () => {
+    const cleanName = reviewCourseName.trim();
+    const cleanCode = reviewCourseCode.trim().toUpperCase();
+    if (!cleanName || !cleanCode) {
+      setReviewError('Both Course Title and Course Code are required before saving.');
+      return;
+    }
+    setReviewError(null);
+
     let finalCourseId = targetCourseId;
+    const now = new Date().toISOString();
 
     if (finalCourseId === 'new') {
       finalCourseId = crypto.randomUUID();
       const newCourse: Course = {
         id: finalCourseId,
-        courseName: reviewCourseName.trim() || 'Untitled Course',
-        courseCode: reviewCourseCode.trim() || 'CRS-100',
-        regionName: reviewRegionName.trim() || `Realm of ${reviewCourseName.trim()}`,
+        courseName: cleanName,
+        courseCode: cleanCode,
+        regionName: reviewRegionName.trim() || `Realm of ${cleanName}`,
         color: '#8b5cf6',
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
+        createdAt: now,
+        updatedAt: now,
       };
       saveCourse(newCourse);
     } else {
@@ -410,16 +480,15 @@ export const SyllabusUploadModal: React.FC<SyllabusUploadModalProps> = ({
       if (existing) {
         saveCourse({
           ...existing,
-          courseName: reviewCourseName.trim() || existing.courseName,
-          courseCode: reviewCourseCode.trim() || existing.courseCode,
-          regionName:
-            reviewRegionName.trim() || existing.regionName || `Realm of ${existing.courseName}`,
-          updatedAt: new Date().toISOString(),
+          courseName: cleanName,
+          courseCode: cleanCode,
+          regionName: reviewRegionName.trim() || existing.regionName || `Realm of ${cleanName}`,
+          updatedAt: now,
         });
       }
     }
 
-    // Save Units as Locations and Topics as Quests WITH GAME CONFIGS
+    // Save Units and Topics with validated questions only (omit fake gameConfig when 0 questions)
     const courseUnitsToSave: CourseUnit[] = reviewUnits.map((u) => ({
       id: u.id,
       courseId: finalCourseId,
@@ -436,14 +505,18 @@ export const SyllabusUploadModal: React.FC<SyllabusUploadModalProps> = ({
         description: t.description,
         xpReward: 50,
         status: 'pending',
-        gameConfig: {
-          questId: t.id,
-          topic: t.title,
-          gameMode: t.game_mode,
-          difficulty: t.difficulty,
-          questions: t.questions,
-          puzzleData: t.puzzle_data,
-        },
+        ...(t.questions.length > 0
+          ? {
+              gameConfig: {
+                questId: t.id,
+                topic: t.title,
+                gameMode: t.game_mode,
+                difficulty: t.difficulty,
+                questions: t.questions,
+                targetQuestionCount: questionCount,
+              },
+            }
+          : {}),
       })),
     }));
     saveUnits(courseUnitsToSave);
@@ -458,7 +531,7 @@ export const SyllabusUploadModal: React.FC<SyllabusUploadModalProps> = ({
     }));
     saveGradingCategories(categoriesToSave);
 
-    // Save Milestones & Boss Fights WITH EXAM QUESTIONS
+    // Save Milestones & Boss Fights with real questions only (never synthesize fallback trivia)
     reviewMilestones.forEach((m) => {
       const difficulty = determineDifficultyCategory(m.type, m.weight_percent);
       const bossHp = calculateBossHp(m.weight_percent);
@@ -480,29 +553,55 @@ export const SyllabusUploadModal: React.FC<SyllabusUploadModalProps> = ({
         xpReward,
         status: 'pending',
         sourceType: 'ai_extracted',
-        gameConfig: {
-          questId: m.id,
-          topic: m.title,
-          gameMode: 'car-game',
-          difficulty: 'hard',
-          questions:
-            m.questions && m.questions.length > 0
-              ? m.questions
-              : generateFallbackQuestions(m.title, reviewCourseName),
-        },
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
+        ...(m.questions.length > 0
+          ? {
+              gameConfig: {
+                questId: m.id,
+                topic: m.title,
+                gameMode: m.game_mode,
+                difficulty: 'hard',
+                questions: m.questions,
+                targetQuestionCount: questionCount,
+              },
+            }
+          : {}),
+        createdAt: now,
+        updatedAt: now,
       };
       saveMilestone(milestone);
     });
+
+    if (activeDocId && selectedFile) {
+      saveDocument({
+        id: activeDocId,
+        courseId: finalCourseId,
+        originalFilename: selectedFile.name,
+        fileSizeBytes: selectedFile.size,
+        processingStatus: 'completed',
+        createdAt: now,
+        updatedAt: now,
+      });
+    }
+    if (activeJobId && activeDocId) {
+      saveJob({
+        id: activeJobId,
+        documentId: activeDocId,
+        status: 'completed',
+        attemptCount: 1,
+        startedAt: now,
+        finishedAt: now,
+        createdAt: now,
+        updatedAt: now,
+      });
+    }
 
     const totalTopics = reviewUnits.reduce((acc, u) => acc + u.topics.length, 0);
 
     logActivity({
       courseId: finalCourseId,
       eventType: 'syllabus_analyzed',
-      title: 'Playable RPG World Forged!',
-      description: `Forged "${reviewCourseName}" into Region "${reviewRegionName}" with ${reviewUnits.length} Locations, ${totalTopics} Playable Mini-Games, and ${reviewMilestones.length} Boss Fights.`,
+      title: 'Syllabus Analyzed!',
+      description: `Saved "${cleanName}" (${cleanCode}) with ${reviewUnits.length} Units, ${totalTopics} Quests, and ${reviewMilestones.length} Assessments.`,
     });
 
     triggerLevelUpCelebration();
@@ -511,93 +610,135 @@ export const SyllabusUploadModal: React.FC<SyllabusUploadModalProps> = ({
     navigate('/quests');
   };
 
-  // Step 5: Manual Course & Quest Creation Fallback
-  const handleSaveManualFallback = (e: React.FormEvent) => {
+  // Step 5: Manual Course & Quest Creation (Uses real user questions or AI excerpt — never fake questions)
+  const handleSaveManualFallback = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!manualCourseName.trim()) {
+    const cleanCourse = manualCourseName.trim();
+    const cleanCode = manualCourseCode.trim().toUpperCase();
+    const cleanUnit = manualUnitName.trim();
+    const cleanQuest = manualQuestTitle.trim();
+
+    if (!cleanCourse) {
       setManualFormError('Course name is required.');
       return;
     }
-    if (!manualUnitName.trim()) {
+    if (!cleanCode) {
+      setManualFormError('Course code is required (e.g. CS-201).');
+      return;
+    }
+    if (!cleanUnit) {
       setManualFormError('Unit name is required.');
       return;
     }
-    if (!manualQuestTitle.trim()) {
+    if (!cleanQuest) {
       setManualFormError('Quest title is required.');
       return;
     }
 
+    setManualFormError(null);
+
+    const newTopicId = crypto.randomUUID();
+    const manualQuestions: GameQuestion[] = [];
+
+    if (manualQuestionText.trim() || manualOptionA.trim() || manualOptionB.trim()) {
+      if (!manualQuestionText.trim() || !manualOptionA.trim() || !manualOptionB.trim()) {
+        setManualFormError('Complete both options A & B and the question text, or leave the question fields blank.');
+        return;
+      }
+      manualQuestions.push({
+        id: crypto.randomUUID(),
+        question: manualQuestionText.trim(),
+        options: [manualOptionA.trim(), manualOptionB.trim()],
+        correctAnswerIndex: manualCorrectOption,
+        explanation: `Manually added question for ${cleanQuest}.`,
+        hint: cleanQuest,
+      });
+    } else if (manualSyllabusExcerpt.trim().length >= 20) {
+      setIsManualSaving(true);
+      const genResult = await requestTopicGameGeneration({
+        topicTitle: cleanQuest,
+        courseName: cleanCourse,
+        unitTitle: cleanUnit,
+        preferredGameMode: manualGameMode,
+        questionCount,
+        syllabusExcerpt: manualSyllabusExcerpt.trim(),
+      });
+      setIsManualSaving(false);
+
+      if (!genResult.success || !genResult.data || genResult.data.questions.length === 0) {
+        setManualFormError(
+          genResult.error ||
+            'Could not generate questions from that syllabus excerpt. You can clear the excerpt to save as an untimed study quest or provide more syllabus detail.'
+        );
+        return;
+      }
+      manualQuestions.push(...genResult.data.questions);
+    }
+
     const newCourseId = crypto.randomUUID();
     const newUnitId = crypto.randomUUID();
-    const newTopicId = crypto.randomUUID();
+    const now = new Date().toISOString();
 
-    // Create Course
     const course: Course = {
       id: newCourseId,
-      courseName: manualCourseName.trim(),
-      courseCode: manualCourseCode.trim() || 'MAN-101',
-      regionName: `Realm of ${manualCourseName.trim()}`,
+      courseName: cleanCourse,
+      courseCode: cleanCode,
+      regionName: `Realm of ${cleanCourse}`,
       color: '#06b6d4',
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
+      createdAt: now,
+      updatedAt: now,
     };
     saveCourse(course);
 
-    // Create Unit & Topic Quest with Playable Fallback Game
-    const gameConfig = generateFallbackGameConfig(
-      manualQuestTitle.trim(),
-      manualCourseName.trim(),
-      'car-game'
-    );
+    const { sanitizedConfig } = sanitizeGameConfig({
+      questId: newTopicId,
+      topic: cleanQuest,
+      gameMode: manualGameMode,
+      difficulty: 'easy',
+      questions: manualQuestions,
+      targetQuestionCount: questionCount,
+    });
 
     const unit: CourseUnit = {
       id: newUnitId,
       courseId: newCourseId,
       unitNumber: 1,
-      title: manualUnitName.trim(),
-      locationName: `Sanctum of ${manualUnitName.trim()}`,
+      title: cleanUnit,
+      locationName: `Sanctum of ${cleanUnit}`,
       topics: [
         {
           id: newTopicId,
           unitId: newUnitId,
           courseId: newCourseId,
-          title: manualQuestTitle.trim(),
-          questTitle: manualQuestTitle.trim(),
-          description: 'Manually inscribed syllabus study quest.',
+          title: cleanQuest,
+          questTitle: cleanQuest,
+          description: manualSyllabusExcerpt.trim() || 'Manually inscribed syllabus study quest.',
           xpReward: 50,
           status: 'pending',
-          gameConfig,
+          ...(sanitizedConfig.questions.length > 0 ? { gameConfig: sanitizedConfig } : {}),
         },
       ],
     };
     saveUnits([unit]);
 
-    // Optional Assessment / Boss
     if (manualAssessmentName.trim()) {
       const weightNum = manualAssessmentWeight ? parseFloat(manualAssessmentWeight) : null;
-      const bossConfig = generateFallbackGameConfig(
-        manualAssessmentName.trim(),
-        manualCourseName.trim(),
-        'car-game'
-      );
-
       const milestone: Milestone = {
         id: crypto.randomUUID(),
         courseId: newCourseId,
         title: manualAssessmentName.trim(),
-        description: 'Semester examination boss fight.',
+        description: 'Manually added course examination.',
         milestoneType: 'midterm',
         dueDate: manualAssessmentDate || null,
         dueTime: null,
-        weightPercent: isNaN(weightNum as number) ? null : weightNum,
+        weightPercent: Number.isFinite(weightNum) ? weightNum : null,
         difficultyCategory: 'boss_fight',
-        bossHp: weightNum ? Math.round(weightNum * 10) : 200,
+        bossHp: Number.isFinite(weightNum) && weightNum ? Math.round(weightNum * 10) : 200,
         xpReward: 150,
         status: 'pending',
         sourceType: 'manual',
-        gameConfig: bossConfig,
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
+        createdAt: now,
+        updatedAt: now,
       };
       saveMilestone(milestone);
     }
@@ -609,13 +750,11 @@ export const SyllabusUploadModal: React.FC<SyllabusUploadModalProps> = ({
   };
 
   const PIPELINE_STAGES: Array<{ key: ProcessingPipelineStep; label: string; desc: string }> = [
-    { key: 'uploaded', label: 'Document Uploaded', desc: 'Syllabus PDF received safely' },
-    { key: 'extracting_content', label: 'Extracting Content', desc: 'Reading readable text & structure' },
-    { key: 'analyzing_syllabus', label: 'Analyzing Syllabus', desc: 'Mapping units, topics & assessments' },
-    { key: 'generating_quests', label: 'Generating Quests', desc: 'Forging manageable academic tasks' },
-    { key: 'generating_game_questions', label: 'Generating Game Questions', desc: 'Crafting syllabus-grounded challenges' },
-    { key: 'validating_game_content', label: 'Validating Game Content', desc: 'Verifying answer keys & options' },
-    { key: 'ready_to_play', label: 'Ready to Play', desc: 'Playable mini-games ready for adventure' },
+    { key: 'uploaded', label: 'Document Uploaded', desc: 'Syllabus PDF validated' },
+    { key: 'extracting_content', label: 'Extracting Content', desc: 'Reading readable text via PDF.js' },
+    { key: 'analyzing_syllabus', label: 'Analyzing Syllabus', desc: 'Extracting units, topics, exams & real questions' },
+    { key: 'validating_game_content', label: 'Validating Game Content', desc: 'Verifying syllabus-grounded options & answers' },
+    { key: 'ready_to_play', label: 'Ready for Review', desc: 'Course structure ready to save' },
   ];
 
   return (
@@ -648,15 +787,12 @@ export const SyllabusUploadModal: React.FC<SyllabusUploadModalProps> = ({
             "Extracting syllabus text... Scanning for topics and exam traps!"}
           {stage === 'processing' &&
             pipelineStep === 'analyzing_syllabus' &&
-            "Summoning academic AI to identify your course units and topics..."}
-          {stage === 'processing' &&
-            (pipelineStep === 'generating_quests' || pipelineStep === 'generating_game_questions') &&
-            "Generating real mini-games from your curriculum! No generic questions allowed."}
+            "Summoning academic AI to extract your real units, topics, exams, and syllabus questions..."}
           {stage === 'processing' &&
             pipelineStep === 'validating_game_content' &&
-            "Verifying answer keys and puzzle paths. Almost ready to play!"}
+            "Verifying answer keys and extracted syllabus questions. Almost ready for review!"}
           {stage === 'review' &&
-            "YOUR GAMES ARE READY! Every quest is a playable mini-game grounded in your syllabus."}
+            "Extraction complete! Review your course units, topics, and syllabus questions below before saving."}
           {stage === 'manual_fallback' &&
             "No worries, hero. We can forge this course and its playable quests by hand!"}
           {errorMessage &&
@@ -712,6 +848,15 @@ export const SyllabusUploadModal: React.FC<SyllabusUploadModalProps> = ({
               Browse Files
             </Button>
           </div>
+
+          <QuestionCountPicker
+            variant="full"
+            tone="warm"
+            value={questionCount}
+            onChange={handleQuestionCountChange}
+            label="Questions per Quest (5–20)"
+            helperText="Pick how many syllabus-grounded questions to generate per topic and boss assessment (lowest 5, highest 20)."
+          />
 
           <div className="flex items-center justify-between text-xs text-[#BCAAA4] pt-2">
             <span>Don't have a PDF right now?</span>
@@ -887,6 +1032,7 @@ export const SyllabusUploadModal: React.FC<SyllabusUploadModalProps> = ({
                 <input
                   type="text"
                   value={reviewCourseCode}
+                  placeholder="Required (e.g. CS-201)"
                   onChange={(e) => setReviewCourseCode(e.target.value)}
                   className="w-full bg-[#17100D] border border-[#F5EBE0]/08 shadow-neu-inset-sm rounded-2xl px-3 py-2 text-xs text-[#F5EBE0] focus:outline-none focus:border-[#D97706]/60 transition-all uppercase"
                 />
@@ -930,15 +1076,43 @@ export const SyllabusUploadModal: React.FC<SyllabusUploadModalProps> = ({
                         className="text-[11px] text-[#F5EBE0] bg-[#17100D] p-2.5 rounded-xl border border-[#F5EBE0]/08 shadow-neu-inset-sm flex items-center justify-between gap-2"
                       >
                         <div className="flex items-center gap-2 truncate">
-                          <span className="text-[9px] uppercase font-bold px-2 py-0.5 rounded-full border bg-[#2A1D16] text-[#D97706] border-[#D97706]/40">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const nextMode: GameMode =
+                                t.game_mode === 'temple-run' ? 'car-game' : 'temple-run';
+                              setReviewUnits((prev) =>
+                                prev.map((unit) =>
+                                  unit.id !== u.id
+                                    ? unit
+                                    : {
+                                        ...unit,
+                                        topics: unit.topics.map((tp) =>
+                                          tp.id === t.id ? { ...tp, game_mode: nextMode } : tp
+                                        ),
+                                      }
+                                )
+                              );
+                            }}
+                            title="Click to toggle between Car Game and Temple Run"
+                            className={`text-[9px] uppercase font-bold px-2 py-0.5 rounded-full border cursor-pointer transition-colors ${
+                              t.game_mode === 'temple-run'
+                                ? 'bg-amber-950/50 text-amber-300 border-amber-500/40'
+                                : 'bg-[#2A1D16] text-cyan-300 border-cyan-500/40'
+                            }`}
+                          >
                             {t.game_mode}
-                          </span>
+                          </button>
                           <span className="truncate">{t.quest_title || t.title}</span>
                         </div>
 
                         <div className="flex items-center gap-2 shrink-0">
-                          <span className="text-[10px] text-[#BCAAA4] font-mono">
-                            {t.questions.length} Questions
+                          <span
+                            className={`text-[10px] font-mono ${
+                              t.questions.length > 0 ? 'text-[#BCAAA4]' : 'text-rose-400 font-semibold'
+                            }`}
+                          >
+                            {t.questions.length} {t.questions.length === 1 ? 'Question' : 'Questions'}
                           </span>
                           <span className="text-emerald-400 font-mono text-[10px] font-bold">
                             +50 XP
@@ -973,8 +1147,32 @@ export const SyllabusUploadModal: React.FC<SyllabusUploadModalProps> = ({
                     </span>
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
-                    <span className="text-[10px] font-mono text-[#D97706] font-semibold">
-                      {m.questions?.length || 4} Boss Challenges
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const nextMode: GameMode =
+                          m.game_mode === 'temple-run' ? 'car-game' : 'temple-run';
+                        setReviewMilestones((prev) =>
+                          prev.map((item) =>
+                            item.id === m.id ? { ...item, game_mode: nextMode } : item
+                          )
+                        );
+                      }}
+                      title="Click to switch game engine"
+                      className={`text-[9px] uppercase font-bold px-2 py-0.5 rounded-full border cursor-pointer ${
+                        m.game_mode === 'temple-run'
+                          ? 'bg-amber-950/50 text-amber-300 border-amber-500/40'
+                          : 'bg-[#2A1D16] text-cyan-300 border-cyan-500/40'
+                      }`}
+                    >
+                      {m.game_mode}
+                    </button>
+                    <span
+                      className={`text-[10px] font-mono font-semibold ${
+                        m.questions.length > 0 ? 'text-[#D97706]' : 'text-rose-400'
+                      }`}
+                    >
+                      {m.questions.length} Boss Questions
                     </span>
                     <span className="font-mono text-rose-400 font-bold">
                       {m.weight_percent ? `${Math.round(m.weight_percent * 10)} HP` : '200 HP'}
@@ -984,6 +1182,12 @@ export const SyllabusUploadModal: React.FC<SyllabusUploadModalProps> = ({
               ))}
             </div>
           </div>
+
+          {reviewError && (
+            <div className="p-3 rounded-2xl bg-rose-950/25 border border-rose-800/40 text-rose-300 text-xs">
+              {reviewError}
+            </div>
+          )}
 
           {/* Action Footer */}
           <div className="pt-3 border-t border-[#F5EBE0]/10 flex items-center justify-between gap-3">
@@ -1009,7 +1213,7 @@ export const SyllabusUploadModal: React.FC<SyllabusUploadModalProps> = ({
       {stage === 'manual_fallback' && (
         <form onSubmit={handleSaveManualFallback} className="space-y-4">
           <div className="p-3.5 rounded-2xl bg-[#17100D] border border-[#F5EBE0]/08 shadow-neu-inset-sm text-xs text-[#D97706] font-medium">
-            Create your course and initial study quest manually. We will automatically generate playable challenges for it!
+            Create your course and quest manually. Paste a real syllabus excerpt (for AI question generation) or enter a syllabus question directly below.
           </div>
 
           {manualFormError && (
@@ -1028,16 +1232,17 @@ export const SyllabusUploadModal: React.FC<SyllabusUploadModalProps> = ({
                 required
                 value={manualCourseName}
                 onChange={(e) => setManualCourseName(e.target.value)}
-                placeholder="e.g. Data Structures &amp; Algorithms"
+                placeholder="e.g. Data Structures & Algorithms"
                 className="w-full bg-[#17100D] border border-[#F5EBE0]/08 shadow-neu-inset-sm rounded-2xl px-3 py-2 text-xs text-[#F5EBE0] focus:outline-none focus:border-[#D97706]/60 transition-all"
               />
             </div>
             <div>
               <label className="block text-[11px] font-medium text-[#D7C8B8] mb-1">
-                Course Code (Optional)
+                Course Code <span className="text-[#D97706] font-bold">*</span>
               </label>
               <input
                 type="text"
+                required
                 value={manualCourseCode}
                 onChange={(e) => setManualCourseCode(e.target.value)}
                 placeholder="e.g. CS-201"
@@ -1056,7 +1261,7 @@ export const SyllabusUploadModal: React.FC<SyllabusUploadModalProps> = ({
                 required
                 value={manualUnitName}
                 onChange={(e) => setManualUnitName(e.target.value)}
-                placeholder="e.g. Linked Lists &amp; Pointer Operations"
+                placeholder="e.g. Linked Lists & Pointer Operations"
                 className="w-full bg-[#17100D] border border-[#F5EBE0]/08 shadow-neu-inset-sm rounded-2xl px-3 py-2 text-xs text-[#F5EBE0] focus:outline-none focus:border-[#D97706]/60 transition-all"
               />
             </div>
@@ -1073,6 +1278,100 @@ export const SyllabusUploadModal: React.FC<SyllabusUploadModalProps> = ({
                 className="w-full bg-[#17100D] border border-[#F5EBE0]/08 shadow-neu-inset-sm rounded-2xl px-3 py-2 text-xs text-[#F5EBE0] focus:outline-none focus:border-[#D97706]/60 transition-all"
               />
             </div>
+          </div>
+
+          <div className="p-4 rounded-3xl bg-[#2F231D] border border-[#F5EBE0]/10 shadow-neu-raised space-y-3">
+            <div className="flex items-center justify-between flex-wrap gap-2">
+              <span className="text-xs font-bold text-white flex items-center gap-1.5">
+                <Plus className="w-3.5 h-3.5 text-[#D97706]" />
+                <span>Syllabus-Grounded Challenge &amp; Game Engine</span>
+              </span>
+              <div className="flex items-center gap-1 bg-[#17100D] p-1 rounded-xl border border-[#F5EBE0]/10">
+                <button
+                  type="button"
+                  onClick={() => setManualGameMode('car-game')}
+                  className={`px-2.5 py-1 rounded-lg text-[10px] font-bold cursor-pointer ${
+                    manualGameMode === 'car-game'
+                      ? 'bg-cyan-500 text-[#070918]'
+                      : 'text-[#D7C8B8]'
+                  }`}
+                >
+                  Car Game
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setManualGameMode('temple-run')}
+                  className={`px-2.5 py-1 rounded-lg text-[10px] font-bold cursor-pointer ${
+                    manualGameMode === 'temple-run'
+                      ? 'bg-[#D97706] text-white'
+                      : 'text-[#D7C8B8]'
+                  }`}
+                >
+                  Temple Run
+                </button>
+              </div>
+            </div>
+            <QuestionCountPicker
+              variant="compact"
+              tone="warm"
+              label="Questions (5–20)"
+              value={questionCount}
+              onChange={handleQuestionCountChange}
+            />
+            <textarea
+              rows={2}
+              value={manualSyllabusExcerpt}
+              onChange={(e) => setManualSyllabusExcerpt(e.target.value)}
+              placeholder="Paste syllabus notes/topics for this unit to generate Car Game questions via AI..."
+              className="w-full bg-[#17100D] border border-[#F5EBE0]/08 shadow-neu-inset-sm rounded-xl px-3 py-2 text-xs text-[#F5EBE0] focus:outline-none focus:border-[#D97706]"
+            />
+            <div className="text-[10px] text-[#BCAAA4]">
+              Or add a custom syllabus question directly (optional):
+            </div>
+            <input
+              type="text"
+              value={manualQuestionText}
+              onChange={(e) => setManualQuestionText(e.target.value)}
+              placeholder="Question prompt..."
+              className="w-full bg-[#17100D] border border-[#F5EBE0]/08 shadow-neu-inset-sm rounded-xl px-2.5 py-1.5 text-xs text-[#F5EBE0] focus:outline-none focus:border-[#D97706]"
+            />
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <input
+                type="text"
+                value={manualOptionA}
+                onChange={(e) => setManualOptionA(e.target.value)}
+                placeholder="Option A"
+                className="w-full bg-[#17100D] border border-[#F5EBE0]/08 shadow-neu-inset-sm rounded-xl px-2.5 py-1.5 text-xs text-[#F5EBE0] focus:outline-none focus:border-[#D97706]"
+              />
+              <input
+                type="text"
+                value={manualOptionB}
+                onChange={(e) => setManualOptionB(e.target.value)}
+                placeholder="Option B"
+                className="w-full bg-[#17100D] border border-[#F5EBE0]/08 shadow-neu-inset-sm rounded-xl px-2.5 py-1.5 text-xs text-[#F5EBE0] focus:outline-none focus:border-[#D97706]"
+              />
+            </div>
+            {manualQuestionText.trim() && (
+              <div className="flex items-center gap-3 text-[11px] text-[#D7C8B8]">
+                <span>Correct answer:</span>
+                <label className="flex items-center gap-1 cursor-pointer">
+                  <input
+                    type="radio"
+                    checked={manualCorrectOption === 0}
+                    onChange={() => setManualCorrectOption(0)}
+                  />
+                  Option A
+                </label>
+                <label className="flex items-center gap-1 cursor-pointer">
+                  <input
+                    type="radio"
+                    checked={manualCorrectOption === 1}
+                    onChange={() => setManualCorrectOption(1)}
+                  />
+                  Option B
+                </label>
+              </div>
+            )}
           </div>
 
           <div className="p-4 rounded-3xl bg-[#2F231D] border border-[#F5EBE0]/10 shadow-neu-raised space-y-3">
@@ -1118,9 +1417,9 @@ export const SyllabusUploadModal: React.FC<SyllabusUploadModalProps> = ({
             <Button type="button" variant="ghost" size="sm" onClick={() => setStage('upload')}>
               Back to Upload
             </Button>
-            <Button type="submit" variant="primary" size="md">
+            <Button type="submit" variant="primary" size="md" disabled={isManualSaving}>
               <Play className="w-3.5 h-3.5 mr-1" />
-              <span>Create Adventure</span>
+              <span>{isManualSaving ? 'Saving...' : 'Create Course & Quest'}</span>
             </Button>
           </div>
         </form>
